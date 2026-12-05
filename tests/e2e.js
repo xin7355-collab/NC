@@ -2980,6 +2980,64 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
     await page.close(); srv8.close();
   }
 
+  // =============== 6zzv. 體檢「其他項目」否定答案不算異常：名稱是問題（淋巴腺腫大、心臟擴大）、答案是「無(Negative)」「(-)」→ 不能判成發現 ===============
+  {
+    const NEG = [{ name: '淋巴腺腫大(Lymphadenopathy)', value: '無(Negative)' }, { name: '心臟擴大(Cardiomegaly)', value: '(-)' }, { name: '淋巴腺檢查', value: '淋巴腺腫大(Lymphadenopathy)：無(Negative)' }, { name: '肺氣腫(Emphysema)', value: 'Negative' }],
+      POS = [{ name: '淋巴腺腫大(Lymphadenopathy)', value: '有(Positive)' }, { name: '胸部 X 光其他發現', value: '右肺門淋巴結腫大' }, { name: '冠狀動脈鈣化', value: '有' }];
+    page = await newPage({ members: [{ id: 'n1', name: '測試', sex: 'f', birth: '1990-05-01', h: 160, w: 55, act: '1.375', goal: 'keep', role: 'me' }], active: 'n1',
+      labs: { n1: [{ id: 'l1', t: '2026-10-01', hospital: '測試醫院', items: { cxr: { v: '正常', ref: '原文：淋巴腺腫大(Lymphadenopathy)：無(Negative)；肺野清晰' } }, extra: NEG }] } });
+    const R = await page.evaluate(([NEG, POS]) => { const m = me(), one = e => labEval({ t: '2026-10-01', items: {}, extra: [e] }, m).map(i => i.k).join();
+      return { neg: NEG.map(one), pos: POS.map(one), rec: labEval(labsOf(m)[0], m).map(i => i.k).join() } }, [NEG, POS]);
+    await page.click('#nav button[data-v="body"]'); await page.waitForTimeout(300);
+    const body = await page.evaluate(() => $('#v-body').innerText);
+    check('體檢其他項目：名稱寫「淋巴腺腫大」「心臟擴大」「肺氣腫」、答案是「無(Negative)」「(-)」「Negative」，或原文寫「淋巴腺腫大：無」→ 不算異常（以前看到名稱裡的 Lymphadenopathy 就判成淋巴結腫大、建議門診評估）；答案是「有(Positive)」、原文寫「淋巴結腫大」、冠狀動脈鈣化「有」照樣判異常；健康頁不出現淋巴結腫大',
+      R.neg.every(x => x === '') && R.rec === '' && /img_lymph/.test(R.pos[0]) && /img_lymph/.test(R.pos[1]) && /img_cac/.test(R.pos[2]) && !/淋巴結腫大/.test(body), JSON.stringify({ R, lymphOnPage: /淋巴結腫大/.test(body) }));
+    await page.close();
+  }
+
+  // =============== 6zzw. 體檢新項目與規則：ABI、baPWV、肺功能數值（App 算 FEV1/FVC）、麻疹／德國麻疹／水痘抗體（疫苗建議、可能懷孕不建議活性疫苗）、血型；紅字標示、描述與結論矛盾、超音波脂肪肝描述 ===============
+  {
+    page = await newPage({ members: [{ id: 'w1', name: '測試', sex: 'f', birth: '1994-03-01', h: 160, w: 55, act: '1.375', goal: 'keep', role: 'me' }], active: 'w1', labs: {} });
+    // ① 提示詞：新 key、左右側規則、紅字填 *、conflict、抗體和「只記錄」分開
+    const PR = await page.evaluate(() => { const t = promptLab(), r12 = (t.match(/12\. ([^\n]*)/) || [])[1] || ''; return { t, r12 } });
+    check('體檢提示詞：有 ABI（取較低一側）、baPWV（取較高一側）、肺功能 fvc／fev1（實測公升）與 fvcp／fev1p（%Pred）、麻疹／德國麻疹／水痘抗體、血型；紅字或底色標示異常填 "*"、不自己判斷 H／L；描述和結論矛盾照結論選、加 conflict 照抄描述；抗體保護力和「只記錄」的項目分開寫（以前把身高、BMI 也寫成抗體保護力）',
+      ['abi＝', 'pwv＝', 'fvc＝', 'fvcp＝', 'fev1＝', 'fev1p＝', 'measles＝', 'rubella＝', 'varicella＝', 'abo＝'].every(k => PR.t.includes(k)) && /ABI 取較低的一側、baPWV 取較高的一側/.test(PR.t) && /紅字、粗體或底色標示異常（沒有符號）時填 "\*"/.test(PR.t)
+        && /"conflict" 照抄描述那一句/.test(PR.t) && /hbsab、antihbc、antihav、measles、rubella、varicella 是抗體保護力/.test(PR.r12) && /只記錄、不判讀/.test(PR.r12) && !/bmi[^；]*是抗體保護力/.test(PR.r12), PR.r12);
+    // ② 匯入：左右兩側寫在其他項目（右 ABI、左 ABI…）→ ABI 取較低、baPWV 取較高；描述矛盾放進報告原文
+    const J = { type: 'kinwell.lab', v: 1, date: '2026-10-01', items: { fvc: { value: 2.6, unit: 'L' }, fev1: { value: 1.6, unit: 'L' }, fvcp: { value: 76, unit: '%' }, fev1p: { value: 58, unit: '%' }, us_liver: { value: '正常', note: '無異樣發現', conflict: 'diffusely increased hepatic echogenicity, liver-kidney contrast increased' }, us_kidney: { value: '正常', note: '無異樣發現', conflict: 'small echogenic focus in the right kidney' } },
+      extra: [{ name: '右 ABI', value: 1.02 }, { name: '左 ABI', value: 0.88 }, { name: '右 baPWV', value: 1350, unit: 'cm/s' }, { name: '左 baPWV', value: 1460, unit: 'cm/s' }, { name: '麻疹抗體 IgG', value: 'Equivocal' }, { name: '德國麻疹抗體 IgG', value: '陽性' }, { name: '水痘帶狀泡疹抗體 IgG', value: 'Positive' }, { name: '血型', value: 'A 型 Rh 陽性' },
+        { name: '紅血球數（舊式報告）', value: 3.5, lo: 3.9, hi: 5.2, flag: '*' }] };
+    const IM = await page.evaluate(j => { openLabSheet(); const msg = fillLab(j), g = k => $('#l-' + k)?.value, r = { abi: g('abi'), pwv: g('pwv'), measles: g('measles'), varicella: g('varicella'), abo: g('abo'), fvc: g('fvc'), liverRaw: $('#lr-us_liver')?.value || '', msg: String(msg || '') }; saveLab(); return r }, J);
+    // ③ 判讀：ABI 0.88＝周邊動脈阻塞（中）、baPWV 1460 偏高（輕）、FVC%／FEV1% 偏低、App 算 FEV1/FVC 62% 阻塞；肝臟描述「L-K contrast」→ 脂肪肝徵象；腎臟描述矛盾 → 提醒問醫師；紅字（*）數值低於下限 → 偏低
+    const EV = await page.evaluate(() => { const m = me(), L = labsOf(m)[0], ev = labEval(L, m), o = {}; for (const i of ev) o[i.k] = `${i.lv}${i.dir}`; return { o, msg: ev.filter(i => /^(cf_|img_fatlv)/.test(i.k)).map(i => i.msg).join('|') } });
+    const one = await page.evaluate(() => { const m = me(), lv = (k, v) => labEval({ t: '2026-10-01', items: { [k]: { v } }, extra: [] }, m).find(i => i.k === k)?.lv || 0;
+      return { abi95: lv('abi', 0.95), abi112: lv('abi', 1.12), abi15: lv('abi', 1.5), abi45: lv('abi', 0.45), pwv920: lv('pwv', 920), pwv1900: lv('pwv', 1900), fev1p85: lv('fev1p', 85), fvcp84: lv('fvcp', 84.1),
+        fattyDup: labEval({ t: '2026-10-01', items: { us_liver: { v: '輕度脂肪肝', ref: '原文：bright liver with increased L-K contrast' } }, extra: [] }, m).map(i => i.k).join() } });
+    check('體檢新項目判讀：左右兩側 ABI 取較低（0.88）、baPWV 取較高（1460）；ABI 0.88＝周邊動脈阻塞、0.91–0.99 邊緣、>1.4 鈣化數值不準、<0.5 嚴重，1.12 正常；baPWV ≥1400 偏高、≥1800 明顯偏高；FVC／FEV1 佔預測值 <80% 偏低；App 用實測值算 FEV1/FVC <70%＝阻塞；超音波描述「L-K contrast」→ 脂肪肝徵象（已判脂肪肝不重複）；結論和描述矛盾又不是已知發現 → 提醒問醫師；紅字（*）數值低於下限判成偏低',
+      IM.abi === '0.88' && IM.pwv === '1460' && IM.measles === 'Equivocal' && /Rh 陽性/.test(IM.abo) && /描述與結論不一致：diffusely increased hepatic echogenicity/.test(IM.liverRaw)
+        && EV.o.abi === '2lo' && EV.o.pwv === '1hi' && EV.o.fvcp === '1lo' && EV.o.fev1p === '1lo' && EV.o.fev1fvc === '2lo' && EV.o.img_fatlv === '1hi' && EV.o.cf_us_kidney === '1hi' && !EV.o.cf_us_liver && EV.o['x_紅血球數（舊式報告）'] === '1lo' && /以哪個為準/.test(EV.msg)
+        && one.abi95 === 1 && one.abi112 === 0 && one.abi15 === 1 && one.abi45 === 3 && one.pwv920 === 0 && one.pwv1900 === 2 && one.fev1p85 === 0 && one.fvcp84 === 0 && one.fattyDup === 'us_liver', JSON.stringify({ IM: { ...IM, msg: IM.msg.slice(0, 160) }, EV, one }));
+    // ④ 疫苗：麻疹 Equivocal → MMR（活性疫苗：懷孕中不能打）；水痘陽性 → 不列；最近 β-HCG 偏高 → 可能懷孕、生產後再打；打過就不列
+    const vx = () => page.evaluate(() => yearPlan(me()).items.filter(o => /MMR|水痘疫苗/.test(o.t)).map(o => `${o.t}|${o.why}|${o.when}`));
+    const V1 = await vx();
+    const t0 = new Date(); t0.setDate(t0.getDate() - 30); const recent = t0.toISOString().slice(0, 10);
+    await page.evaluate(d => { const m = me(); LABS[m.id].push({ id: 'hc', t: d, items: { bhcg: { v: 4200 } }, extra: [] }); LABS[m.id].sort((a, b) => b.t.localeCompare(a.t)) }, recent);
+    const V2 = await vx();
+    await page.evaluate(() => { const m = me(); m.vax = { ...(m.vax || {}), mmr: 2026 } });
+    const V3 = await vx(), VAXL = await page.evaluate(() => VAX.map(v => v[0]).join());
+    check('疫苗建議：麻疹抗體 Equivocal（不確定）→ 建議 MMR，寫明是活性疫苗、懷孕中不能打、打完 1 個月內避免懷孕；水痘抗體陽性不列；最近報告 β-HCG 偏高（可能懷孕）→ 改成生產後再打；疫苗紀錄可勾 MMR、水痘，勾了就不再列',
+      V1.length === 1 && /^MMR/.test(V1[0]) && /麻疹抗體陰性或不確定/.test(V1[0]) && /懷孕中不能打/.test(V1[0]) && /1 個月內避免懷孕/.test(V1[0]) && !/德國麻疹抗體/.test(V1[0])
+        && V2.length === 1 && /可能懷孕/.test(V2[0]) && /\|生產後$/.test(V2[0]) && V3.length === 0 && /mmr/.test(VAXL) && /var/.test(VAXL), JSON.stringify({ V1, V2, V3, VAXL }));
+    await page.close();
+    // ⑤ 已經存好的舊報告：當時放進「其他項目」的 ABI、baPWV、抗體、血型，開 App 時自動搬成正式項目（ABI 取較低、baPWV 取較高）
+    page = await newPage({ members: [{ id: 'w2', name: '測試', sex: 'm', birth: '1970-03-01', h: 170, w: 70, act: '1.375', goal: 'keep', role: 'me' }], active: 'w2',
+      labs: { w2: [{ id: 'old', t: '2026-06-01', hospital: '測試醫院', items: {}, extra: [{ name: '右 ABI', value: 1.02 }, { name: '左 ABI', value: 0.86 }, { name: '右 baPWV', value: 1500, unit: 'cm/s' }, { name: '左 baPWV', value: 1380, unit: 'cm/s' }, { name: '麻疹抗體 IgG', value: '陰性' }, { name: '血型', value: 'O 型' }, { name: '尿色', value: 'Yellow' }] }] } });
+    const PM = await page.evaluate(() => { const r = labsOf(me())[0], ev = labEval(r, me()); return { abi: r.items.abi?.v, pwv: r.items.pwv?.v, measles: r.items.measles?.v, abo: r.items.abo?.v, left: r.extra.map(e => e.name).join(), ev: ev.filter(i => /^(abi|pwv)$/.test(i.k)).map(i => i.k + ':' + i.lv).join() } });
+    check('舊報告自動升級：以前放進「其他項目」的左右 ABI、baPWV、麻疹抗體、血型，開 App 就搬成正式項目（ABI 取較低 0.86、baPWV 取較高 1500）並開始判讀；App 沒有欄位的（尿色）留在其他項目',
+      PM.abi === 0.86 && PM.pwv === 1500 && PM.measles === '陰性' && PM.abo === 'O 型' && PM.left === '尿色' && /abi:2/.test(PM.ev) && /pwv:1/.test(PM.ev), JSON.stringify(PM));
+    await page.close();
+  }
+
   // =============== 7. 版本自動更新（本機 http 伺服器模擬 GitHub Pages） ===============
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   check("index.html 恰好有一個 const APP_VER='dev'（部署時換成 commit 編號）", html.split("const APP_VER='dev'").length === 2);

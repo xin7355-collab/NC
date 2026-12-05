@@ -748,9 +748,9 @@ const LAB=[
 {g:'肝炎',k:'hbsag',n:'B型肝炎表面抗原',s:'B肝抗原',t:'q',Q:2,o:'liver',d:'腸胃肝膽科',hi:'B肝帶原：每 6–12 個月追蹤肝功能＋腹部超音波'},
 {g:'肝炎',k:'hbeag',n:'B型肝炎e抗原',s:'B肝e抗原',t:'q',Q:2,o:'liver',d:'腸胃肝膽科',hi:'e 抗原陽性代表病毒活躍、傳染力高，需評估是否抗病毒治療'},
 {g:'肝炎',k:'antihcv',n:'C型肝炎抗體',s:'C肝抗體',t:'q',Q:2,o:'liver',d:'腸胃肝膽科',hi:'需驗 HCV RNA 確認；現有口服藥治癒率很高'},
-{g:'肝炎',k:'hbsab',n:'B型肝炎表面抗體',t:'qi',u:'mIU/mL',ph:'陽性／陰性／數值'},
-{g:'肝炎',k:'antihbc',n:'B型肝炎核心抗體',t:'qi',ph:'陽性／陰性'},
-{g:'肝炎',k:'antihav',n:'A型肝炎抗體 IgG',t:'qi',ph:'陽性／陰性'},
+{g:'肝炎',k:'hbsab',n:'B型肝炎表面抗體',t:'qi',ab:1,u:'mIU/mL',ph:'陽性／陰性／數值'},
+{g:'肝炎',k:'antihbc',n:'B型肝炎核心抗體',t:'qi',ab:1,ph:'陽性／陰性'},
+{g:'肝炎',k:'antihav',n:'A型肝炎抗體 IgG',t:'qi',ab:1,ph:'陽性／陰性'},
 {g:'腎臟',k:'cr',n:'肌酸酐',s:'肌酸酐',u:'mg/dL',H:{m:[1.3,2,4],f:[1.1,2,4]},o:'kidney',d:'腎臟科'},
 {g:'腎臟',k:'egfr',n:'腎絲球過濾率 eGFR',s:'eGFR',u:'mL/min/1.73m²',L:[60,45,30],o:'kidney',d:'腎臟科',lo:'腎功能下降；<60 持續 3 個月即為慢性腎臟病'},
 {g:'腎臟',k:'bun',n:'尿素氮 BUN',s:'BUN',u:'mg/dL',H:[20,40,80],o:'kidney',d:'腎臟科'},
@@ -792,6 +792,7 @@ const LAB=[
 {g:'血液',k:'baso',n:'嗜鹼性球',s:'嗜鹼性球',u:'%',H:[2,3,5],o:'blood',d:'血液腫瘤科'},
 {g:'血液',k:'plt',n:'血小板',s:'血小板',u:'10³/µL',L:[150,100,50],H:[400,600,1000],o:'blood',d:'血液腫瘤科'},
 {g:'血液',k:'mpv',n:'血小板平均體積 MPV',t:'qi',u:'fL'},{g:'血液',k:'pdw',n:'血小板分布寬度 PDW',t:'qi',u:''},
+{g:'血液',k:'abo',n:'血型（ABO／Rh）',s:'血型',t:'qi',ph:'例如 A 型、Rh 陽性'},
 {g:'血液',k:'esr',n:'紅血球沉降速率 ESR',s:'ESR',u:'mm/hr',H:{m:[15,30,60],f:[20,40,80]},o:'blood',d:'家醫科',hi:'發炎指標偏高，需找原因（感染、自體免疫）'},
 {g:'營養與鐵',k:'ferritin',n:'鐵蛋白',s:'鐵蛋白',u:'ng/mL',L:{m:[30,20,10],f:[20,12,6]},H:{m:[400,1000,2000],f:[200,500,1000]},o:'blood',d:'血液腫瘤科',lo:'鐵蛋白偏低＝體內鐵存量不足（缺鐵）；男性與停經後女性缺鐵要找出血原因（胃鏡、大腸鏡）',hi:'鐵蛋白偏高：發炎、脂肪肝或鐵質沉積，需評估'},
 {g:'營養與鐵',k:'fe',n:'血清鐵',s:'血清鐵',u:'µg/dL',L:[60,40,25],H:[170,200,300],o:'blood',d:'血液腫瘤科'},
@@ -810,6 +811,8 @@ const LAB=[
 {g:'發炎與心血管',k:'ckmb',n:'肌酸激酶同功酶 CK-MB',s:'CK-MB',u:'U/L',H:[24,50,100],o:null,d:'家醫科',hi:'心肌或骨骼肌受損都會上升，劇烈運動後也常偏高；沒有胸痛通常改天複驗即可（有胸痛請立即就醫）'},
 {g:'發炎與心血管',k:'ck',n:'肌酸激酶 CK',s:'CK',u:'U/L',H:{m:[200,500,1000],f:[170,500,1000]},o:null,d:'家醫科',hi:'劇烈運動後常見；若肌肉痠痛無力或正在吃降血脂藥，請告知醫師'},
 {g:'發炎與心血管',k:'ldh',n:'乳酸脫氫酶 LDH',s:'LDH',u:'U/L',H:[250,500,1000],o:null,d:'家醫科'},
+{g:'發炎與心血管',k:'abi',n:'踝肱血壓比 ABI（取較低的一側）',s:'ABI',u:'',L:[1,.91,.5],H:[1.4,99,99],o:'vessel',d:'心臟血管外科',lo:'腳的血壓比手低：ABI ≤0.9 是周邊動脈阻塞（PAD），0.91–0.99 是邊緣值；走路小腿痠痛、腳的傷口難癒合要注意。建議心臟血管外科或心臟內科評估，並控制血壓、血脂、血糖、戒菸',hi:'ABI 偏高（超過 1.3～1.4）常代表腳的動脈硬化、鈣化，數值可能不準（糖尿病、洗腎常見）：請醫師評估是否加做腳趾壓（TBI）'},
+{g:'發炎與心血管',k:'pwv',n:'脈波傳導速度 baPWV（取較高的一側）',s:'baPWV',u:'cm/s',H:[1400,1800,9e9],o:'vessel',d:'心臟內科',hi:'動脈偏硬：baPWV ≥1400 心血管風險上升、≥1800 明顯上升（會隨年齡、血壓升高）。控制血壓、血糖、血脂，規律有氧運動、戒菸，並請心臟內科評估整體風險'},
 {g:'發炎與心血管',k:'ntprobnp',n:'NT-proBNP',s:'NT-proBNP',u:'pg/mL',H:[125,450,1800],o:'heart',d:'心臟內科',hi:'心臟負荷指標偏高，需評估心衰竭可能'},
 {g:'胰臟',k:'amy',n:'澱粉酶 Amylase',s:'澱粉酶',u:'U/L',H:[100,300,500],o:'pancreas',d:'腸胃肝膽科'},
 {g:'胰臟',k:'lip',n:'脂肪酶 Lipase',s:'脂肪酶',u:'U/L',H:[60,180,300],o:'pancreas',d:'腸胃肝膽科',hi:'超過正常 3 倍需排除胰臟炎'},
@@ -827,6 +830,9 @@ const LAB=[
 {g:'腫瘤標記',k:'ca153',n:'CA15-3',s:'CA15-3',u:'U/mL',H:[25,50,100],sex:'f',o:'breast',d:'乳房外科',hi:'需配合乳房攝影或超音波判讀'},
 {g:'感染與免疫',k:'hp',n:'幽門桿菌（碳 13 呼氣／糞便抗原）',s:'幽門桿菌',t:'q',Q:2,o:'stomach',d:'腸胃科',hi:'幽門桿菌陽性：除菌治療可大幅降低胃癌風險，健保有給付'},
 {g:'感染與免疫',k:'hpab',n:'幽門桿菌抗體（血清 Anti-H.P）',s:'幽門桿菌抗體',t:'q',Q:1,o:'stomach',d:'腸胃科',hi:'抗體陽性可能只是以前感染過（除菌後抗體可持續 1 年以上）：要用碳 13 呼氣試驗或糞便抗原確認現在還有沒有感染，有才需要除菌'},
+{g:'感染與免疫',k:'measles',n:'麻疹抗體 IgG',s:'麻疹抗體',t:'qi',ab:1,ph:'陽性／陰性／Equivocal'},
+{g:'感染與免疫',k:'rubella',n:'德國麻疹抗體 IgG',s:'德國麻疹抗體',t:'qi',ab:1,ph:'陽性／陰性／Equivocal'},
+{g:'感染與免疫',k:'varicella',n:'水痘抗體 IgG',s:'水痘抗體',t:'qi',ab:1,ph:'陽性／陰性／Equivocal'},
 {g:'感染與免疫',k:'rf',n:'類風濕因子 RF',s:'RF',u:'IU/mL',H:[14,30,1e9],o:'joint',d:'風濕免疫科',hi:'需配合關節症狀判讀'},
 {g:'感染與免疫',k:'ana',n:'抗核抗體 ANA',s:'ANA',t:'q',Q:1,ti:160,o:'joint',d:'風濕免疫科',hi:'ANA 低效價（1:40–1:80）健康人也常見，有症狀才需風濕免疫科評估'},
 {g:'其他',k:'fobt',n:'糞便潛血',s:'糞便潛血',t:'q',Q:2,o:'intestine',d:'腸胃科',hi:'陽性一定要做大腸鏡，不要只重驗糞便'},
@@ -838,6 +844,10 @@ const LAB=[
 {g:'其他',k:'dxa',n:'骨密度 T 值',s:'骨密度T值',u:'',neg:true,L:[-1,-2.49,-3.5],o:'bone',d:'骨科／新陳代謝科',lo:'T 值 < -1 為骨質缺乏、≤ -2.5 為骨質疏鬆（停經前女性、50 歲以下男性要看 Z 值）'},
 {g:'其他',k:'dxaz',n:'骨密度 Z 值',s:'骨密度Z值',u:'',neg:true,ref:'> -2.0',L:[-1.99,-2.5,-3.5],o:'bone',d:'骨科／新陳代謝科',lo:'Z 值 ≤ -2.0：骨密度低於同年齡預期，要找原因（藥物、內分泌、營養）；50 歲以下看 Z 值'},
 {g:'其他',k:'testo',n:'睪固酮',s:'睪固酮',u:'ng/dL',L:[300,200,100],sex:'m',o:'pelvis',d:'泌尿科',lo:'睪固酮偏低：疲倦、性慾下降可與泌尿科討論'},
+{g:'肺功能',k:'fvc',n:'用力肺活量 FVC（實測）',s:'FVC',u:'L'},
+{g:'肺功能',k:'fvcp',n:'FVC 佔預測值',s:'FVC%',u:'%',L:[80,60,50],o:'lung',d:'胸腔內科',lo:'用力肺活量偏低：可能是限制型肺病（肺纖維化、胸廓變形、肥胖），也可能是當天沒吹好；建議胸腔內科複檢'},
+{g:'肺功能',k:'fev1',n:'一秒用力呼氣量 FEV1（實測）',s:'FEV1',u:'L'},
+{g:'肺功能',k:'fev1p',n:'FEV1 佔預測值',s:'FEV1%',u:'%',L:[80,50,30],o:'lung',d:'胸腔內科',lo:'一秒用力呼氣量偏低：常見於氣喘、慢性阻塞性肺病（COPD，多和吸菸有關）；建議胸腔內科評估'},
 {g:'影像與檢查',k:'us_liver',n:'腹部超音波：肝臟',s:'肝臟超音波',t:'opt',O:[['正常',0],['輕度脂肪肝',1],['中度脂肪肝',1],['重度脂肪肝',2,'重度脂肪肝：減重 5–10%、戒酒，追蹤肝功能'],['肝囊腫／血管瘤（良性）',0],['慢性肝病／肝硬化',2,'請腸胃肝膽科定期追蹤'],['肝腫瘤或結節（待查）',3,'請儘速腸胃肝膽科確認']],o:'liver',d:'腸胃肝膽科',hi:'脂肪肝：減重 5–10%、少喝含糖飲料與酒'},
 {g:'影像與檢查',k:'us_gb',n:'腹部超音波：膽囊',s:'膽囊超音波',t:'opt',O:[['正常',0],['膽結石（無症狀）',1],['膽囊瘜肉 <1 公分',1],['膽囊瘜肉 ≥1 公分',2,'瘜肉 ≥1 公分建議外科評估'],['膽囊壁增厚／疑似腫瘤',3,'請儘速腸胃肝膽科確認']],o:'liver',d:'腸胃肝膽科',hi:'每年超音波追蹤'},
 {g:'影像與檢查',k:'us_kidney',n:'腹部超音波：腎臟',s:'腎臟超音波',t:'opt',O:[['正常',0],['腎囊腫（良性）',0],['腎結石',1,'多喝水，必要時泌尿科處理'],['腎水腫',2,'需找出阻塞原因'],['腎臟腫瘤（待查）',3,'請儘速泌尿科確認']],o:'kidney',d:'泌尿科'},
@@ -902,7 +912,11 @@ fobt:['糞便潛血','糞便潛血檢驗值','糞便潛血檢查','免疫法糞�
 us_liver:['腹部超音波','肝臟超音波','肝超音波'],us_gb:['膽囊超音波','膽囊'],us_kidney:['腎臟超音波','腎超音波'],cxr:['胸部x光','胸部x光檢查','cxr','chestx-ray'],ldct:['低劑量電腦斷層','ldct','低劑量胸部電腦斷層'],
 ekg:['心電圖','ekg','ecg'],cac:['冠狀動脈鈣化分數','冠狀動脈鈣化指數','鈣化分數','calciumscore','cacscore','agatston'],gastro:['胃鏡','上消化道內視鏡'],colono:['大腸鏡','大腸鏡檢查'],thyus:['甲狀腺超音波'],mammo:['乳房攝影','乳房x光攝影','mammography'],breastus:['乳房超音波'],
 pap:['子宮頸抹片','抹片','pap'],hpv:['hpv','人類乳突病毒'],fundus:['眼底攝影','眼底'],
-sbp:['收縮壓','sbp','systolic'],dbp:['舒張壓','dbp','diastolic']};
+sbp:['收縮壓','sbp','systolic'],dbp:['舒張壓','dbp','diastolic'],
+abi:['abi','踝肱血壓比','踝臂血壓比','踝肱指數','踝臂指數','anklebrachialindex'],pwv:['pwv','bapwv','脈波傳導速度','肱踝脈波傳導速度','肘踝脈波傳導速度','臂踝脈波傳導速度'],
+fvc:['fvc','用力肺活量'],fvcp:['fvc%','fvc%pred','fvc預測值','fvc佔預測值','fvc預測百分比'],fev1:['fev1','fev1.0','一秒用力呼氣量','第一秒吐氣量'],fev1p:['fev1%','fev1%pred','fev1預測值','fev1佔預測值','fev1預測百分比'],
+measles:['麻疹抗體','麻疹igg','麻疹抗體igg','measles','measlesigg'],rubella:['德國麻疹抗體','德國麻疹igg','德國麻疹抗體igg','rubella','rubellaigg'],varicella:['水痘抗體','水痘igg','水痘帶狀泡疹抗體','水痘帶狀疱疹抗體','水痘帶狀皰疹抗體','varicella','vzvigg','vzv'],
+abo:['血型','abo血型','abo','bloodtype']};
 // 單位換算（mmol/L、μmol/L、g/L … → 台灣常用單位）
 const CONV={glu:['mmol',18.016],pcg:['mmol',18.016],tc:['mmol',38.67],hdl:['mmol',38.67],ldl:['mmol',38.67],tg:['mmol',88.57],cr:['mol',1/88.4],ua:['mol',1/59.48],bun:['mmol',2.8],
 tbil:['mol',1/17.1],dbil:['mol',1/17.1],hb:['g/l',.1],alb:['g/l',.1],tp:['g/l',.1],ca:['mmol',4.008],p:['mmol',3.097],mg:['mmol',2.43],uacr:['mmol',8.84],lpa:['nmol',1/2.4],
@@ -1028,17 +1042,22 @@ if(lv)out.push({src:'體檢',k,name:x.n,short:LSHORT[k]||x.n,val:it.v,unit:x.u||
 const iv=k=>num(rec.items?.[k]?.v),ps=iv('psa'),fp=iv('fpsa'),g0=iv('glu'),in0=iv('ins');
 if(m.sex!=='f'&&ps!=null&&fp!=null&&ps>=4&&ps<=10&&fp/ps<.15&&!out.some(i=>i.k==='psa'&&i.lv>=2))
 out.push({src:'體檢',k:'psa_ratio',name:'游離 PSA 比例',short:'PSA比例',val:Math.round(fp/ps*100),unit:'%',lv:2,dir:'lo',msg:'PSA 灰色地帶且游離比例 <15%，攝護腺癌風險較高，建議泌尿科評估',organ:'pelvis',dept:'泌尿科',ref:'≥25% 風險較低'});
+{const f1=iv('fev1'),fv=iv('fvc');if(f1!=null&&fv>0&&f1<=fv&&f1/fv<.7)out.push({src:'體檢',k:'fev1fvc',name:'FEV1/FVC（App 用實測值算）',short:'FEV1/FVC',val:Math.round(f1/fv*100),unit:'%',lv:2,dir:'lo',bl:null,msg:'FEV1/FVC 低於 70%＝呼氣受阻（阻塞性通氣障礙），常見於慢性阻塞性肺病（COPD，多和吸菸有關）、氣喘：建議胸腔內科評估；有吸菸一定要戒',organ:'lung',dept:'胸腔內科',ref:'≥70%'})}
 if(g0!=null&&in0!=null){const h=g0*in0/405;if(h>=2.5)out.push({src:'體檢',k:'homa',name:'胰島素阻抗 HOMA-IR',short:'HOMA-IR',val:Math.round(h*10)/10,unit:'',lv:h>=4?2:1,dir:'hi',msg:'HOMA-IR ≥2.5 代表胰島素阻抗，是糖尿病與脂肪肝的前兆',organ:'pancreas',dept:'新陳代謝科',ref:'<2.5'})}
 // 影像附帶發現：每種只算一次；有冠狀動脈鈣化分數（數值）時以分數為準
 const seenF=new Set(),used=new Set(),hasCacScore=num(rec.items?.cac?.v)!=null;
 const scan=(txt,srcN,e,skip=[])=>{for(const{f,clause}of imgFind(txt)){if(skip.includes(f[0]))continue;if(f[0]==='cac'&&hasCacScore){if(e)used.add(e);continue}if(e)used.add(e);if(seenF.has(f[0]))continue;seenF.add(f[0]);
-out.push({src:'體檢',k:'img_'+f[0],name:f[1],short:f[1],val:srcN,unit:'',lv:f[3],dir:'hi',bl:null,msg:`報告：「${clause.slice(0,40)}」。${f[6]}`,organ:f[4],dept:f[5],ref:''})}};
+out.push({src:'體檢',k:'img_'+f[0],name:f[1],short:f[1],val:srcN,unit:'',lv:f[3],dir:'hi',bl:null,msg:`報告${/^描述與結論不一致：/.test(clause)?'描述':''}：「${clause.replace(/^描述與結論不一致：/,'').slice(0,40)}」。${f[6]}`,organ:f[4],dept:f[5],ref:''})}};
 // 只掃報告原文（選項名稱本身如「輕微變化（如主動脈鈣化…）」不算）；胸部 X 光已判「輕微變化」時，主動脈鈣化就是它，不重複算
-for(const[k,it]of Object.entries(rec.items||{}))if(LABK[k]?.t==='opt')scan(`${LABK[k].O.some(([l])=>l===it.v)?'':it.v}，${String(it.ref||'').replace(/^原文：/,'')}`,`${LABK[k].s||LABK[k].n}附帶發現`,null,k==='cxr'&&out.some(i=>i.k==='cxr')?['aorta']:[]);
-for(const e of rec.extra||[])scan(`${e.name}，${e.value??''}`,'報告其他項目',e);
+const fatS=out.some(i=>i.k==='us_liver')?['fatlv']:[]; // 已經判成脂肪肝：描述裡的「肝比腎亮」就是它，不重複
+for(const[k,it]of Object.entries(rec.items||{}))if(LABK[k]?.t==='opt'){const x=LABK[k],n0=out.length,cf=String(it.ref||'').match(/描述與結論不一致：([^；]{1,80})/);
+scan(`${x.O.some(([l])=>l===it.v)?'':it.v}，${String(it.ref||'').replace(/^原文：/,'')}`,`${x.s||x.n}附帶發現`,null,[...(k==='cxr'&&out.some(i=>i.k==='cxr')?['aorta']:[]),...fatS]);
+// AI 標了「描述和結論矛盾」、又不是 App 認得的發現：提醒下次門診請醫師說明（結論照醫師寫的，不自己改判）
+if(cf&&out.length===n0&&!out.some(i=>i.k===k))out.push({src:'體檢',k:'cf_'+k,name:`${x.s||x.n}：描述和結論不一致`,short:`${x.s||x.n}待確認`,val:it.v,unit:'',lv:1,dir:'hi',bl:null,msg:`報告描述「${cf[1].slice(0,50)}」，結論卻是「${it.v}」：下次門診請醫師說明以哪個為準`,organ:x.o,dept:x.d,ref:''})}
+for(const e of rec.extra||[])if(!negAns(e.value))scan(`${e.name}，${e.value??''}`,'報告其他項目',e,fatS); // 「淋巴腺腫大：無(Negative)」＝沒有腫大
 for(const e of rec.extra||[]){const g=xgOf(e.name);if(g==='imp'||g==='inbody'||used.has(e))continue; // 身體組成另外彙整（分段分析），原始阻抗不判讀；已算成附帶發現的不重複
 const lv=extraLv(e);if(!lv)continue;const tx=!flagDir(e.flag)&&typeof e.value==='string'&&txtAbn(e.value);
-out.push({src:'體檢',k:'x_'+e.name,name:e.name,val:e.value,unit:e.unit||'',lv,dir:flagDir(e.flag)||'hi',msg:tx?'報告文字提到異常，請看原文並諮詢醫師':'報告標示異常，請諮詢醫師',organ:null,dept:null,ref:e.ref||''})}
+const ev=num(e.value),fd=flagDir(e.flag);out.push({src:'體檢',k:'x_'+e.name,name:e.name,val:e.value,unit:e.unit||'',lv,dir:fd&&ev!=null&&e.lo!=null&&ev<e.lo?'lo':fd||'hi',msg:tx?'報告文字提到異常，請看原文並諮詢醫師':'報告標示異常，請諮詢醫師',organ:null,dept:null,ref:e.ref||''})}
 return out;
 }
 // App 自己算得出來、不用問 AI 的綜合指標：FIB-4（肝纖維化風險）、代謝症候群（國健署 5 項）
@@ -1067,9 +1086,12 @@ const XG=[['imp','InBody 原始阻抗（機器計算用，不需判讀）',/阻�
 ['urine','尿液',/尿|上皮|結晶|細菌|膿|圓柱/],['blood','血液與生化',/血|球|蛋白|酶|鐵|鈣|膽|mpv|pdw|rdw|a\/g/i],['other','其他',/[\s\S]/]];
 const xgOf=n=>XG.find(g=>g[2].test(String(n)))[0];
 const ABN_TXT=/異常|雜音|腫大|結節|陽性|疑似|不整|肥大|病變|鈣化|積水|狹窄|增厚|囊腫|瘜肉|息肉|側彎|腫塊|發炎|肌瘤|腫瘤|結石|異位/,
-// 否定寫法：「無異常」「未見明顯結節」「無心律不整」（否定詞後 4 字內）、「心雜音(-)」「雜音：無」；「無法排除」「建議追蹤」一律算異常
-NEG_ABN=new RegExp('(無|未見|未發現|沒有|未)[^，,。；;、\\s]{0,4}?('+ABN_TXT.source+')|('+ABN_TXT.source+')\\s*[:：]?\\s*(\\(-\\)|（-）|\\(neg\\)|無|陰性|negative|none)','gi'),
-txtAbn=t=>{t=String(t);return /無法排除|不能排除|待排除|建議追蹤|請追蹤/.test(t)||ABN_TXT.test(t.replace(NEG_ABN,''))};
+// 否定寫法：「無異常」「未見明顯結節」「無心律不整」（否定詞後 4 字內）、「心雜音(-)」「雜音：無」「淋巴腺腫大(Lymphadenopathy)：無」；「無法排除」「建議追蹤」一律算異常
+NEG_ABN=new RegExp('(無|未見|未發現|沒有|未)[^，,。；;、\\s]{0,4}?('+ABN_TXT.source+')|('+ABN_TXT.source+')(\\s*[(（][^)）]{0,40}[)）])?\\s*[:：]?\\s*(\\(-\\)|（-）|\\(neg\\)|無|陰性|negative|none)','gi'),
+txtAbn=t=>{t=String(t);return /無法排除|不能排除|待排除|建議追蹤|請追蹤/.test(t)||ABN_TXT.test(t.replace(NEG_ABN,''))},
+// 否定答案：「無(Negative)」「(-)」「陰性 -」「正常」「Not detected」；名稱是問題（淋巴腺腫大、心臟擴大）、答案否定＝沒有這個問題，名稱不能拿來當發現
+NEG_ANS=/^(無|沒有|否|未見|未發現|無異常|未見異常|無明顯異常|正常|陰性|negative|neg|normal|none|nil|no|absent|not (seen|found|detected)|wnl|within normal limits?|n\/?a|[-－—]|\(-\)|（-）)$/i,
+negAns=v=>{const s=String(v??'').trim();if(NEG_ANS.test(s))return true;const p=s.split(/\s*[()（）\/／,，、]\s*/).filter(Boolean);return p.length>0&&p.every(x=>NEG_ANS.test(x))};
 // 左右分開列的項目（聽力）：兩側都異常 → 雙側
 const sideOf=n=>/右|right/i.test(n)?'r':/左|left/i.test(n)?'l':'';
 // 其他項目的判定：報告標記 H/L、超出報告自己的上下限、或文字提到異常（「無異常」這類否定不算）
@@ -1088,12 +1110,15 @@ const IMGF=[
 ['cardio','心臟擴大',/心臟(擴大|肥大|增大)|cardiomegaly/i,2,'heart','心臟內科','建議心臟超音波確認',0],
 ['pericard','心包膜積液',/心包膜?(積水|積液)|pericardial effusion/i,2,'heart','心臟內科','建議心臟超音波確認',0],
 ['thy','甲狀腺結節（影像附帶）',/甲狀腺.{0,4}(結節|腫塊)|thyroid nodule/i,1,'thyroid','新陳代謝科','建議做甲狀腺超音波確認大小與型態',0],
+['fatlv','肝臟回音變亮（常見於脂肪肝）',/bright liver|(l-k|liver[- ]kidney|hepato-?renal) (echo(genicity)? )?contrast|(increased|high) (hepatic|liver) echogenicity|hyperechoic liver|肝(臟)?(實質)?回音(增強|增加|變亮|偏亮)|肝腎回音(對比|差異)?(增加|增強|變大)/i,1,'liver','家醫科','超音波描述肝臟比腎臟亮（回音增強），最常見的原因是脂肪肝：報告結論若寫正常，下次門診請醫師說明；控制體重、少喝酒，追蹤血糖與血脂',0],
 ['fracture','壓迫性骨折',/壓迫性骨折|compression fracture/i,2,'bone','骨科','可能和骨質疏鬆有關，建議骨科評估並驗骨密度',1]];
 const IMGK=Object.fromEntries(IMGF.map(f=>['img_'+f[0],f]));
 function imgFind(text){const out=[];if(!text)return out;
 for(const cl of String(text).split(/[，,。；;\n]|\.\s+/)){const c=cl.trim();if(!c)continue; // 英文報告的句號後面接空白才斷（2.16 這種小數不切）
 for(const f of IMGF){const mm=c.match(f[2]);if(!mm||out.some(o=>o.f===f))continue;
-if(/(無|未見|未發現|沒有|未有|排除|\bno\s|without)/i.test(c.slice(Math.max(0,mm.index-8),mm.index)))continue;out.push({f,clause:c})}}
+if(/(無|未見|未發現|沒有|未有|排除|\bno\s|without)/i.test(c.slice(Math.max(0,mm.index-8),mm.index)))continue;
+if(/^[^，,。；;]{0,12}?[:：=]\s*(無|沒有|未見|未發現|陰性|正常|negative|neg\b|none|no\b|nil|absent|\(-\)|（-）|[-－](?!\s*\d))/i.test(c.slice(mm.index+mm[0].length,mm.index+mm[0].length+30)))continue; // 「淋巴腺腫大(Lymphadenopathy)：無(Negative)」：否定寫在後面
+out.push({f,clause:c})}}
 return out}
 const extraLv=e=>{const v=num(e.value),txt=typeof e.value==='string'?e.value.trim():'';
 return flagDir(e.flag)||(v!=null&&!/[一-龥]/.test(txt)&&((e.hi!=null&&v>e.hi)||(e.lo!=null&&v<e.lo)))||(txt&&txtAbn(txt))?1:0};
@@ -2076,7 +2101,7 @@ mbc:raw.mbc||rel.some(r=>r.dx==='breast'&&FRELK[r.r][2]==='m'),gene:raw.gene||re
 const relText=r=>{const R=FRELK[r.r];return `${R[1]}${R[3]===2?`（${R[4]==='p'?'父系':'母系'}）`:''}：${FDXK[r.dx]}${r.age!==''?`（${r.age} 歲確診）`:''}${r.gene==='neg'?'，基因檢測陰性':r.gene?'，'+(FGENE.find(g=>g[0]===r.gene)||['',''])[1]:''}`};
 const lifeOf=m=>({smoke:'never',ppd:0,yrs:0,quit:0,betel:'never',alc:'none',abo:false,colono:'',gastro:'',ldct:'',...obj(m.life)});
 // 疫苗紀錄：m.vax={流感:季別年, 其他:接種年}；流感、新冠每年 10 月開打，算到隔年 9 月
-const VAX=[['flu','流感（這一季）'],['covid','新冠（這一季）'],['pneu','肺炎鏈球菌'],['zoster','帶狀皰疹（2 劑）'],['tdap','破傷風／百日咳（10 年內）'],['hbv','B 型肝炎（3 劑）'],['hav','A 型肝炎（2 劑）'],['hpv','HPV 疫苗'],['rsv','RSV 呼吸道融合病毒']];
+const VAX=[['flu','流感（這一季）'],['covid','新冠（這一季）'],['pneu','肺炎鏈球菌'],['zoster','帶狀皰疹（2 劑）'],['tdap','破傷風／百日咳（10 年內）'],['hbv','B 型肝炎（3 劑）'],['hav','A 型肝炎（2 劑）'],['hpv','HPV 疫苗'],['rsv','RSV 呼吸道融合病毒'],['mmr','MMR（麻疹、腮腺炎、德國麻疹）'],['var','水痘（2 劑）']];
 const season=()=>{const d=new Date();return d.getMonth()>=9?d.getFullYear():d.getFullYear()-1};
 function vaxDone(m,k){const y=+obj(m.vax)[k];if(!y)return false;if(k==='flu'||k==='covid')return y===season();if(k==='tdap')return new Date().getFullYear()-y<10;return true}
 const packYears=l=>Math.round((+l.ppd||0)*(+l.yrs||0)*10)/10;
@@ -2266,6 +2291,13 @@ if(sagNeg&&!lvOf('hbsag')){const neg=sab!=null&&!qLv(sab)&&!(num(sab)>=10);
 if(sab==null)add(S[6],3,'B 肝表面抗體 Anti-HBs','B 肝沒帶原，確認還有沒有保護力','自費','一次');
 else if(neg&&!vaxDone(m,'hbv'))add(S[5],2,'B 型肝炎疫苗','沒帶原、也沒有保護抗體','自費','3 劑（0、1、6 個月）')}
 const hav=labs.map(r=>vOf(r)('antihav')).find(v=>v!=null);
+// 麻疹、德國麻疹、水痘：陰性或 Equivocal（不確定）＝保護力不足。三種都是活性疫苗：運動狀況勾了懷孕、或 300 天內的報告 β-HCG ≥25 → 可能懷孕，等生產後再打
+{const it=k=>labs.map(r=>r.items?.[k]).find(x=>x&&x.v!=null&&x.v!==''),imm=x=>{if(!x)return null;const s=String(x.v).trim();if(/equivocal|borderline|gray|灰色|臨界|不確定|弱陽/i.test(s)||/陰|neg|non-?reactive|未檢出/i.test(s))return 'no';if(/陽|pos|reactive|免疫/i.test(s))return 'yes';
+const v=num(s),c=String(x.ref||'').match(/[>≥]\s*=?\s*(\d+(?:\.\d+)?)/);return v!=null&&c?(v>=+c[1]?'yes':'no'):null};
+const hc=labs.find(r=>num(r.items?.bhcg?.v)!=null),pg=fitOf(m).lim.includes('preg')||(fem&&hc&&num(hc.items.bhcg.v)>=25&&dayDiff(hc.t,ymd(new Date()))<300),live=pg?'可能懷孕（運動狀況勾了懷孕，或最近報告 β-HCG 偏高）：活性疫苗懷孕中不能打，生產後再打':'活性疫苗：懷孕中不能打，打完 1 個月內避免懷孕';
+const ms=imm(it('measles')),rb=imm(it('rubella')),vz=imm(it('varicella'));
+if((ms==='no'||rb==='no')&&!vaxDone(m,'mmr'))add(S[5],pg?3:2,'MMR 疫苗（麻疹、腮腺炎、德國麻疹）',`${[ms==='no'?'麻疹':'',rb==='no'?'德國麻疹':''].filter(Boolean).join('、')}抗體陰性或不確定（Equivocal）＝保護力不足。${live}`,'自費',pg?'生產後':'1–2 劑（間隔 4 週）');
+if(vz==='no'&&!vaxDone(m,'var'))add(S[5],pg?3:2,'水痘疫苗',`水痘抗體陰性或不確定＝沒有保護力，成人得水痘容易併發肺炎。${live}`,'自費',pg?'生產後':'2 劑（間隔 4–8 週）')}
 if(hav!=null&&!qLv(hav)&&!vaxDone(m,'hav'))add(S[5],3,'A 型肝炎疫苗','A 肝抗體陰性；40 歲以下多數沒有抗體，出國旅遊前尤其建議','自費','2 劑（間隔 6 個月）');
 if(((fem&&a>=65)||(!fem&&a>=70))&&!has('dxa'))add(S[6],3,'骨密度 DXA','65 歲以上女性、70 歲以上男性建議檢查','自費','每 2 年');
 
@@ -3646,12 +3678,12 @@ function promptLab(){const OPT=LAB.filter(x=>x.t==='opt'),QI=LAB.filter(x=>x.t==
 4. value：數值型只填數字；定性項目（例如 B肝表面抗原、尿蛋白、糞便潛血）照抄報告原文，例如 "陰性"、"陽性"、"-"、"±"、"+"、"++"。
 5. unit 照抄報告原文（mg/dL、mmol/L、μmol/L、g/L、U/L…），不要自行換算單位。
 6. ref 照抄報告的參考範圍原文（例如 "70-99"、"<200"、"陰性"）；lo、hi 填參考範圍的下限、上限數字，沒有就填 null。
-7. flag 照抄報告的異常標記（H、L、*、↑、↓），沒有填 null。
-8. 血壓若寫成 "128/82"，請拆成 sbp=128、dbp=82。眼壓左右眼取較高值；骨密度取最低的 T 值（腰椎、髖部取較低者），報告有 Z 值另外填 dxaz（同樣取最低）；檢驗結果寫成範圍（例如尿沉渣「1-5」）照抄原文；聽力左右任一耳異常就填異常。InBody 的「阻抗（kHz）」原始數據不用輸出；InBody 的「推估握力」是建議範圍、不是測量值，報告沒有實際測量握力就不要填 grip_r／grip_l。
+7. flag 照抄報告的異常標記（H、L、*、↑、↓），沒有填 null；報告只用紅字、粗體或底色標示異常（沒有符號）時填 "*"，不要自己判斷 H 或 L。
+8. 血壓若寫成 "128/82"，請拆成 sbp=128、dbp=82。眼壓左右眼取較高值；骨密度取最低的 T 值（腰椎、髖部取較低者），報告有 Z 值另外填 dxaz（同樣取最低）；檢驗結果寫成範圍（例如尿沉渣「1-5」）照抄原文；聽力左右任一耳異常就填異常；兩臂都量血壓時取收縮壓較高的一臂；ABI 取較低的一側、baPWV 取較高的一側；肺功能 fvc、fev1 填實測值（公升），fvcp、fev1p 填佔預測值的百分比（%Pred）。InBody 的「阻抗（kHz）」原始數據不用輸出；InBody 的「推估握力」是建議範圍、不是測量值，報告沒有實際測量握力就不要填 grip_r／grip_l。
 9. 姓名、身分證字號、病歷號、生日、電話、地址一律不要輸出。
 10. date 填檢查（採檢）日期，格式 YYYY-MM-DD 的西元年；報告若寫民國年（例如 115/09/20），請加 1911 換算成 2026-09-20。
-11. 影像與檢查（超音波、X 光、電腦斷層、心電圖、內視鏡、乳房攝影、抹片等）：value 只能填下方括號內其中一個選項（報告寫「無明顯異常」、只有其他部位的小發現時選「正常」，例如胸部 X 光「肺部無明顯異常（疑輕度脊椎側彎）」）；報告原文（醫師總評、結論）「每一句都完整照抄」放進 "note"，不要摘要。同一份報告裡的其他發現（例如冠狀動脈鈣化、肋膜增厚、肺氣腫、甲狀腺結節），另外各自放進 extra（name 寫發現名稱，value 照抄原文句子）。低劑量胸部電腦斷層（LDCT）：依 Lung-RADS 分數選 ldct 的選項；冠狀動脈鈣化只寫「有」、沒有分數時不要填 cac（cac 只填 Agatston 鈣化分數），放進 extra；date 用檢查日期（不是報告日期）；輻射劑量（CTDIvol、DLP）、掃描技術、影像品質勾選不用輸出。
-12. ${QI.map(x=>x.k).join('、')} 是抗體保護力，照抄原文（陽性／陰性或數值）。
+11. 影像與檢查（超音波、X 光、電腦斷層、心電圖、內視鏡、乳房攝影、抹片等）：value 只能填下方括號內其中一個選項（報告寫「無明顯異常」、只有其他部位的小發現時選「正常」，例如胸部 X 光「肺部無明顯異常（疑輕度脊椎側彎）」）；報告原文（醫師總評、結論）「每一句都完整照抄」放進 "note"，不要摘要。同一份報告裡的其他發現（例如冠狀動脈鈣化、肋膜增厚、肺氣腫、甲狀腺結節），另外各自放進 extra（name 寫發現名稱，value 照抄原文句子）。低劑量胸部電腦斷層（LDCT）：依 Lung-RADS 分數選 ldct 的選項；冠狀動脈鈣化只寫「有」、沒有分數時不要填 cac（cac 只填 Agatston 鈣化分數），放進 extra；date 用檢查日期（不是報告日期）；輻射劑量（CTDIvol、DLP）、掃描技術、影像品質勾選不用輸出。報告的描述（所見）和結論矛盾時（例如描述寫肝臟回音增強、L-K contrast 增加，結論卻寫無異樣發現），value 照結論選，另外在該項加 "conflict" 照抄描述那一句。
+12. ${QI.filter(x=>x.ab).map(x=>x.k).join('、')} 是抗體保護力，照抄原文（陽性、陰性、Equivocal 或數值）；${QI.filter(x=>!x.ab).map(x=>x.k).join('、')} 只記錄、不判讀，照抄原文。
 13. 輸出前逐項自我核對：每個數字都必須能在報告中找到原文，小數點位置正確。
 
 【items 可用 key】
@@ -3901,13 +3933,13 @@ if(!k){lExtra.push(normExtra({name:rk,...it}));if(!it._x)unk.push(String(rk));co
 const x=LABK[k],el=$('#l-'+k);
 if(!el){if(it._x)lExtra.push(normExtra({name:rk,...it}));else skip.push(x.n);continue}
 const val=it.value??it.v;
-if(it._x&&el.value!==''&&!['dxa','dxaz','iop','hearing'].includes(k)){lExtra.push(normExtra({name:rk,...it}));continue} // 已經有值：其他項目不覆蓋
+if(it._x&&el.value!==''&&!['dxa','dxaz','iop','hearing','abi','pwv'].includes(k)){lExtra.push(normExtra({name:rk,...it}));continue} // 已經有值：其他項目不覆蓋
 if(x.t==='q'){if(val==null||val==='')continue;setQ(el,val);lMeta[k]={lo:num(it.lo),hi:num(it.hi),ref:it.ref||'',flag:it.flag||null}}
 else if(x.t==='opt'){if(val==null||val==='')continue;let o=optFind(x,val);
 if(!o){lExtra.push(normExtra({name:it._x?rk:x.n,value:String(val),ref:it.note||'',flag:it.flag}));continue}
 if(k==='hearing'&&o[1]){hs.add(sideOf(String(rk)+(it.name||'')));if(hs.has('r')&&hs.has('l'))o=x.O.find(([l])=>l.startsWith('雙'))||o}
 const po=now.has(k)&&el.value&&optFind(x,el.value);if(po&&po[1]>=o[1]){n++;continue} // 同一次匯入有多筆（左右耳）：留較差的；舊值一律用新匯入的蓋過
-el.value=o[0];const raw=[val!==o[0]?val:'',it.note].filter(Boolean).join('；');lMeta[k]={ref:raw?'原文：'+String(raw).slice(0,400):'',flag:null}; // 醫師總評整段保留：附帶發現要靠它判讀
+el.value=o[0];const raw=[val!==o[0]?val:'',it.conflict?'描述與結論不一致：'+it.conflict:'',it.note].filter(Boolean).join('；');lMeta[k]={ref:raw?'原文：'+String(raw).slice(0,400):'',flag:null}; // 醫師總評整段保留：附帶發現要靠它判讀
 const rt=$('#lr-'+k);if(rt){rt.value=String(raw||'').slice(0,400);rt.hidden=false}}
 else if(x.t==='qi'){if(val==null||val==='')continue;el.value=String(val);lMeta[k]={ref:it.ref||'',flag:it.flag||null}}
 else{
@@ -3915,7 +3947,7 @@ if(k==='sbp'&&typeof val==='string'&&val.includes('/')){const d=num(val.split('/
 const rg=typeof val==='string'&&val.match(/^\s*(\d+(?:\.\d+)?)\s*[-~～–]\s*(\d+(?:\.\d+)?)\s*$/); // 「1-5 /HPF」這種範圍：取較高的一端判讀
 const v=rg?Math.max(+rg[1],+rg[2]):num(val);if(v==null){if(String(val??'').trim())lExtra.push(normExtra({name:it._x?rk:(it.name||x.n),value:String(val),unit:it.unit,ref:it.ref,flag:it.flag}));continue} // 數值項目卻是文字（例如「冠狀動脈鈣化：有」）→ 放其他項目，不要丟掉
 const c=convUnit(k,v,it.unit,num(it.lo),num(it.hi)),prev=num(el.value);
-if(prev!=null&&now.has(k)&&(k==='dxa'||k==='dxaz'||k==='iop'))c.v=k==='iop'?Math.max(prev,c.v):Math.min(prev,c.v);
+if(prev!=null&&now.has(k)&&['dxa','dxaz','iop','abi','pwv'].includes(k))c.v=k==='iop'||k==='pwv'?Math.max(prev,c.v):Math.min(prev,c.v); // 左右兩側：眼壓、baPWV 取較高，骨密度、ABI 取較低
 el.value=c.v;lMeta[k]={lo:c.lo,hi:c.hi,ref:(it.ref?(c.note?`${it.ref} ${it.unit||''}`.trim():String(it.ref)):'')+(rg?`（原文 ${val}，取較高的 ${c.v}）`:''),flag:it.flag||null,conv:c.note};
 if(c.note)conv.push(x.n);
 if(implausible(x,c.v,m.sex)){el.classList.add('bad');warn.push(x.n)}
@@ -6218,16 +6250,16 @@ const v=((await r.text()).match(/^const APP_VER='([\w.-]+)';/m)||[])[1];if(v&&v!
 catch(e){}finally{clearTimeout(to)}} // 離線或抓不到：下次回到前景再試
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;const t=ymd(new Date());if(t!==TODAY){if(curDate===TODAY)curDate=t;TODAY=t;renderDays();renderMenu()}checkUpdate();if(AUTO&&autoPause&&Date.now()-autoPause>10*60e3){autoPause=0;autoFail=0;updAuto()}autoNext()});
 // 舊紀錄：當時對不到、放進「其他項目」的，現在對得到就搬回正式項目（骨密度取最低、眼壓取最高、已有值的不覆蓋）
-// 「其他項目」裡對得到正式項目的，搬回正式項目（骨密度取最低、眼壓取最高、聽力取較差；其他已有值的不覆蓋）
+// 「其他項目」裡對得到正式項目的，搬回正式項目（骨密度、ABI 取最低，眼壓、baPWV 取最高，聽力取較差；其他已有值的不覆蓋）
 function promoteExtras(r){if(!Array.isArray(r.extra)||!r.extra.length)return false;let ch=false;r.items=obj(r.items);const hs=new Set();
 r.extra=r.extra.filter(e=>{const k=resolveKey(e?.name),x=k&&LABK[k];if(!x||e.value==null||e.value==='')return true;const old=r.items[k];
 if(x.t==='opt'){let o=optFind(x,String(e.value));if(!o)return true;const oo=old&&optFind(x,String(old.v));
 if(k==='hearing'&&o[1]){hs.add(sideOf(e.name));if(hs.has('r')&&hs.has('l'))o=x.O.find(([l])=>l.startsWith('雙'))||o}
 if(!old||(oo&&o[1]>oo[1])){r.items[k]={v:o[0],...(String(e.value)!==o[0]?{ref:('原文：'+e.value).slice(0,400)}:{})};}ch=true;return false}
 if(x.t){if(old)return true;r.items[k]={v:String(e.value),...(num(e.hi)!=null?{hi:num(e.hi)}:{}),...(e.ref?{ref:String(e.ref).slice(0,60)}:{}),...(e.flag?{flag:e.flag}:{})};ch=true;return false}
-const v=num(e.value);if(v==null)return true;const ov=num(old?.v);if(ov!=null&&k!=='dxa'&&k!=='dxaz'&&k!=='iop')return true;
+const v=num(e.value);if(v==null)return true;const ov=num(old?.v);if(ov!=null&&!['dxa','dxaz','iop','abi','pwv'].includes(k))return true;
 const c=convUnit(k,v,e.unit,num(e.lo),num(e.hi));
-r.items[k]=ov!=null?{...old,v:k==='iop'?Math.max(ov,c.v):Math.min(ov,c.v)}:{v:c.v,...(c.lo!=null?{lo:c.lo}:{}),...(c.hi!=null?{hi:c.hi}:{}),...(e.ref?{ref:String(e.ref).slice(0,60)}:{}),...(e.flag?{flag:e.flag}:{})};ch=true;return false});
+r.items[k]=ov!=null?{...old,v:k==='iop'||k==='pwv'?Math.max(ov,c.v):Math.min(ov,c.v)}:{v:c.v,...(c.lo!=null?{lo:c.lo}:{}),...(c.hi!=null?{hi:c.hi}:{}),...(e.ref?{ref:String(e.ref).slice(0,60)}:{}),...(e.flag?{flag:e.flag}:{})};ch=true;return false});
 return ch}
 function migrateLabs(){let ch=false;for(const arr of Object.values(LABS))for(const r of Array.isArray(arr)?arr:[])if(promoteExtras(r))ch=true;if(ch)S.set('labs',LABS);return ch}
 applyFz();migrateLabs();fillDish();renderAll();loadImages().then(()=>{updAuto();if(AUTO)setTimeout(autoNext,4000)});
