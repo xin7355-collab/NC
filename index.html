@@ -915,7 +915,7 @@ pap:['子宮頸抹片','抹片','pap'],hpv:['hpv','人類乳突病毒'],fundus:[
 sbp:['收縮壓','sbp','systolic'],dbp:['舒張壓','dbp','diastolic'],
 abi:['abi','踝肱血壓比','踝臂血壓比','踝肱指數','踝臂指數','anklebrachialindex'],pwv:['pwv','bapwv','脈波傳導速度','肱踝脈波傳導速度','肘踝脈波傳導速度','臂踝脈波傳導速度'],
 fvc:['fvc','用力肺活量'],fvcp:['fvc%','fvc%pred','fvc預測值','fvc佔預測值','fvc預測百分比'],fev1:['fev1','fev1.0','一秒用力呼氣量','第一秒吐氣量'],fev1p:['fev1%','fev1%pred','fev1預測值','fev1佔預測值','fev1預測百分比'],
-measles:['麻疹抗體','麻疹igg','麻疹抗體igg','measles','measlesigg'],rubella:['德國麻疹抗體','德國麻疹igg','德國麻疹抗體igg','rubella','rubellaigg'],varicella:['水痘抗體','水痘igg','水痘帶狀泡疹抗體','水痘帶狀疱疹抗體','水痘帶狀皰疹抗體','varicella','vzvigg','vzv'],
+measles:['麻疹抗體','麻疹igg','麻疹抗體igg','measles','measlesigg'],rubella:['德國麻疹抗體','德國麻疹igg','德國麻疹抗體igg','rubella','rubellaigg'],varicella:['水痘抗體','水痘igg','水痘帶狀泡疹抗體','水痘帶狀疱疹抗體','水痘帶狀皰疹抗體','varicella','varicellaigg','vzvigg','vzv'],
 abo:['血型','abo血型','abo','bloodtype']};
 // 單位換算（mmol/L、μmol/L、g/L … → 台灣常用單位）
 const CONV={glu:['mmol',18.016],pcg:['mmol',18.016],tc:['mmol',38.67],hdl:['mmol',38.67],ldl:['mmol',38.67],tg:['mmol',88.57],cr:['mol',1/88.4],ua:['mol',1/59.48],bun:['mmol',2.8],
@@ -3874,7 +3874,8 @@ const n=normK(name);if(!n)return null;if(LABK[n])return n;
 if(/(^|[^a-z])z[\s\-_]*(值|score|分數)/i.test(String(name)))return'dxaz'; // 「骨密度（Z-score）」不要被當成 T 值
 {const t=String(name);if(/%|pred|預測/i.test(t)){if(/fev\s*1(?!\s*\/)/i.test(t))return'fev1p';if(/fvc/i.test(t)&&!/fev/i.test(t))return'fvcp'}} // 「FVC(%)」「FEV1 %Pred」是佔預測值，不是公升數（FEV1/FVC 比值不對應）
 // 比值（A/G、BUN/Cr…）不拆開比對，避免「白蛋白/球蛋白比」被當成白蛋白
-const ratio=/比|ratio|\w\/\w/.test(n),c0=[n,...(ratio?[]:n.split(/[()\/、,，]/)),n.replace(/[a-z0-9\-()\/.+]+/g,''),n.replace(/[^\x00-\x7f]/g,'')].map(s=>s.trim());
+const n2=n.replace(/\((右|左|右側|左側|r|l|rt|lt|right|left)\)|-(右|左)$|^(rt|lt)(?=[a-z一-龥])/g,''); // 左右寫在括號、「-左」、「Rt」開頭
+const c0=[...new Set([n,n2])].flatMap(m=>{const ratio=/比|ratio|\w\.?\/\w/.test(m);return [m,...(ratio?[]:m.split(/[()\/、,，]/)),m.replace(/[a-z0-9\-()\/.+]+/g,''),m.replace(/[^\x00-\x7f]/g,'')]}).map(s=>s.trim()); // 「Chol./HDL」是比值，不拆成 HDL
 const cands=[...c0,...c0.map(s=>s.replace(/^(左|右)耳?/,'').replace(/(檢驗值|檢查值|檢查|測定|數值)$/,''))].filter(s=>s.length>=2);
 for(const c of cands)if(ALIASN.has(c))return ALIASN.get(c);
 return null;
