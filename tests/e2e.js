@@ -33,8 +33,10 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
   // o.clock：裝假時鐘（可快轉計時器）；o.url：改用 http 網址載入
   const newPage = async (seed, o = {}) => { const p = await ctx.newPage(); if (o.clock) await p.clock.install(); p.on('pageerror', e => errs.push(`[pageerror] ${e.message}`)); p.on('dialog', d => d.accept());
     p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) errs.push(`[console] ${m.text()}`) });
-    // 每個分頁第一次載入時清空並寫入自己的測試資料（同一分頁重新整理時保留）
-    if (seed) await p.addInitScript(([s]) => { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); for (const [k, v] of Object.entries({ tour: 2, ...s })) localStorage.setItem('nc_' + k, JSON.stringify(v)); sessionStorage.setItem('seeded', '1') } }, [seed]);
+    // 每個分頁第一次載入時清空並寫入自己的測試資料（同一分頁重新整理時保留）。
+    // 只看 sessionStorage 不夠：file:// 頁面重新整理時偶爾讀不到，會把資料重設回種子（飲食習慣測試約 1/4 機率失敗）→ 另外在 localStorage 記這個分頁專屬的代碼
+    const tok = Math.random().toString(36).slice(2);
+    if (seed) await p.addInitScript(([s, tok]) => { if (!sessionStorage.getItem('seeded') && localStorage.getItem('__seedTok') !== tok) { localStorage.clear(); for (const [k, v] of Object.entries({ tour: 2, ...s })) localStorage.setItem('nc_' + k, JSON.stringify(v)); localStorage.setItem('__seedTok', tok); sessionStorage.setItem('seeded', '1') } }, [seed, tok]);
     await p.goto(o.url || PAGE); await p.waitForTimeout(500); return p };
 
   // 圖片工坊入口在「飲食」頁底部
@@ -3012,11 +3014,13 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
     const EV = await page.evaluate(() => { const m = me(), L = labsOf(m)[0], ev = labEval(L, m), o = {}; for (const i of ev) o[i.k] = `${i.lv}${i.dir}`; return { o, msg: ev.filter(i => /^(cf_|img_fatlv)/.test(i.k)).map(i => i.msg).join('|') } });
     const one = await page.evaluate(() => { const m = me(), lv = (k, v) => labEval({ t: '2026-10-01', items: { [k]: { v } }, extra: [] }, m).find(i => i.k === k)?.lv || 0;
       return { abi95: lv('abi', 0.95), abi112: lv('abi', 1.12), abi15: lv('abi', 1.5), abi45: lv('abi', 0.45), pwv920: lv('pwv', 920), pwv1900: lv('pwv', 1900), fev1p85: lv('fev1p', 85), fvcp84: lv('fvcp', 84.1),
-        fattyDup: labEval({ t: '2026-10-01', items: { us_liver: { v: '輕度脂肪肝', ref: '原文：bright liver with increased L-K contrast' } }, extra: [] }, m).map(i => i.k).join() } });
-    check('體檢新項目判讀：左右兩側 ABI 取較低（0.88）、baPWV 取較高（1460）；ABI 0.88＝周邊動脈阻塞、0.91–0.99 邊緣、>1.4 鈣化數值不準、<0.5 嚴重，1.12 正常；baPWV ≥1400 偏高、≥1800 明顯偏高；FVC／FEV1 佔預測值 <80% 偏低；App 用實測值算 FEV1/FVC <70%＝阻塞；超音波描述「L-K contrast」→ 脂肪肝徵象（已判脂肪肝不重複）；結論和描述矛盾又不是已知發現 → 提醒問醫師；紅字（*）數值低於下限判成偏低',
+        fattyDup: labEval({ t: '2026-10-01', items: { us_liver: { v: '輕度脂肪肝', ref: '原文：bright liver with increased L-K contrast' } }, extra: [] }, m).map(i => i.k).join(),
+        keys: ['FVC(%)', 'FVC %Pred', 'FEV1 %Pred', 'FEV1(%)', 'FVC', 'FEV1', 'FEV1/FVC', 'FEV1/FVC (%)'].map(n => resolveKey(n) || '-').join(),
+        badRatio: labEval({ t: '2026-10-01', items: { fvc: { v: 79.5 }, fev1: { v: 2.4 } }, extra: [] }, m).some(i => i.k === 'fev1fvc') } });
+    check('體檢新項目判讀：左右兩側 ABI 取較低（0.88）、baPWV 取較高（1460）；ABI 0.88＝周邊動脈阻塞、0.91–0.99 邊緣、>1.4 鈣化數值不準、<0.5 嚴重，1.12 正常；baPWV ≥1400 偏高、≥1800 明顯偏高；FVC／FEV1 佔預測值 <80% 偏低；App 用實測值算 FEV1/FVC <70%＝阻塞（「FVC(%)」「FEV1 %Pred」對到佔預測值、不會被當成公升數，誤填百分比也不會算出假的阻塞）；超音波描述「L-K contrast」→ 脂肪肝徵象（已判脂肪肝不重複）；結論和描述矛盾又不是已知發現 → 提醒問醫師；紅字（*）數值低於下限判成偏低',
       IM.abi === '0.88' && IM.pwv === '1460' && IM.measles === 'Equivocal' && /Rh 陽性/.test(IM.abo) && /描述與結論不一致：diffusely increased hepatic echogenicity/.test(IM.liverRaw)
         && EV.o.abi === '2lo' && EV.o.pwv === '1hi' && EV.o.fvcp === '1lo' && EV.o.fev1p === '1lo' && EV.o.fev1fvc === '2lo' && EV.o.img_fatlv === '1hi' && EV.o.cf_us_kidney === '1hi' && !EV.o.cf_us_liver && EV.o['x_紅血球數（舊式報告）'] === '1lo' && /以哪個為準/.test(EV.msg)
-        && one.abi95 === 1 && one.abi112 === 0 && one.abi15 === 1 && one.abi45 === 3 && one.pwv920 === 0 && one.pwv1900 === 2 && one.fev1p85 === 0 && one.fvcp84 === 0 && one.fattyDup === 'us_liver', JSON.stringify({ IM: { ...IM, msg: IM.msg.slice(0, 160) }, EV, one }));
+        && one.abi95 === 1 && one.abi112 === 0 && one.abi15 === 1 && one.abi45 === 3 && one.pwv920 === 0 && one.pwv1900 === 2 && one.fev1p85 === 0 && one.fvcp84 === 0 && one.fattyDup === 'us_liver' && one.keys === 'fvcp,fvcp,fev1p,fev1p,fvc,fev1,-,-' && one.badRatio === false, JSON.stringify({ IM: { ...IM, msg: IM.msg.slice(0, 160) }, EV, one }));
     // ④ 疫苗：麻疹 Equivocal → MMR（活性疫苗：懷孕中不能打）；水痘陽性 → 不列；最近 β-HCG 偏高 → 可能懷孕、生產後再打；打過就不列
     const vx = () => page.evaluate(() => yearPlan(me()).items.filter(o => /MMR|水痘疫苗/.test(o.t)).map(o => `${o.t}|${o.why}|${o.when}`));
     const V1 = await vx();

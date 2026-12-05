@@ -1042,7 +1042,7 @@ if(lv)out.push({src:'體檢',k,name:x.n,short:LSHORT[k]||x.n,val:it.v,unit:x.u||
 const iv=k=>num(rec.items?.[k]?.v),ps=iv('psa'),fp=iv('fpsa'),g0=iv('glu'),in0=iv('ins');
 if(m.sex!=='f'&&ps!=null&&fp!=null&&ps>=4&&ps<=10&&fp/ps<.15&&!out.some(i=>i.k==='psa'&&i.lv>=2))
 out.push({src:'體檢',k:'psa_ratio',name:'游離 PSA 比例',short:'PSA比例',val:Math.round(fp/ps*100),unit:'%',lv:2,dir:'lo',msg:'PSA 灰色地帶且游離比例 <15%，攝護腺癌風險較高，建議泌尿科評估',organ:'pelvis',dept:'泌尿科',ref:'≥25% 風險較低'});
-{const f1=iv('fev1'),fv=iv('fvc');if(f1!=null&&fv>0&&f1<=fv&&f1/fv<.7)out.push({src:'體檢',k:'fev1fvc',name:'FEV1/FVC（App 用實測值算）',short:'FEV1/FVC',val:Math.round(f1/fv*100),unit:'%',lv:2,dir:'lo',bl:null,msg:'FEV1/FVC 低於 70%＝呼氣受阻（阻塞性通氣障礙），常見於慢性阻塞性肺病（COPD，多和吸菸有關）、氣喘：建議胸腔內科評估；有吸菸一定要戒',organ:'lung',dept:'胸腔內科',ref:'≥70%'})}
+{const f1=iv('fev1'),fv=iv('fvc');if(f1!=null&&fv>0&&fv<=10&&f1<=fv&&f1/fv<.7)out.push({src:'體檢',k:'fev1fvc',name:'FEV1/FVC（App 用實測值算）',short:'FEV1/FVC',val:Math.round(f1/fv*100),unit:'%',lv:2,dir:'lo',bl:null,msg:'FEV1/FVC 低於 70%＝呼氣受阻（阻塞性通氣障礙），常見於慢性阻塞性肺病（COPD，多和吸菸有關）、氣喘：建議胸腔內科評估；有吸菸一定要戒',organ:'lung',dept:'胸腔內科',ref:'≥70%'})}
 if(g0!=null&&in0!=null){const h=g0*in0/405;if(h>=2.5)out.push({src:'體檢',k:'homa',name:'胰島素阻抗 HOMA-IR',short:'HOMA-IR',val:Math.round(h*10)/10,unit:'',lv:h>=4?2:1,dir:'hi',msg:'HOMA-IR ≥2.5 代表胰島素阻抗，是糖尿病與脂肪肝的前兆',organ:'pancreas',dept:'新陳代謝科',ref:'<2.5'})}
 // 影像附帶發現：每種只算一次；有冠狀動脈鈣化分數（數值）時以分數為準
 const seenF=new Set(),used=new Set(),hasCacScore=num(rec.items?.cac?.v)!=null;
@@ -3872,6 +3872,7 @@ function resolveKey0(name){
 if(!ALIASN){ALIASN=new Map();for(const[k,al]of Object.entries(ALIAS))for(const a of al){const na=normK(a);if(!ALIASN.has(na))ALIASN.set(na,k)}}
 const n=normK(name);if(!n)return null;if(LABK[n])return n;
 if(/(^|[^a-z])z[\s\-_]*(值|score|分數)/i.test(String(name)))return'dxaz'; // 「骨密度（Z-score）」不要被當成 T 值
+{const t=String(name);if(/%|pred|預測/i.test(t)){if(/fev\s*1(?!\s*\/)/i.test(t))return'fev1p';if(/fvc/i.test(t)&&!/fev/i.test(t))return'fvcp'}} // 「FVC(%)」「FEV1 %Pred」是佔預測值，不是公升數（FEV1/FVC 比值不對應）
 // 比值（A/G、BUN/Cr…）不拆開比對，避免「白蛋白/球蛋白比」被當成白蛋白
 const ratio=/比|ratio|\w\/\w/.test(n),c0=[n,...(ratio?[]:n.split(/[()\/、,，]/)),n.replace(/[a-z0-9\-()\/.+]+/g,''),n.replace(/[^\x00-\x7f]/g,'')].map(s=>s.trim());
 const cands=[...c0,...c0.map(s=>s.replace(/^(左|右)耳?/,'').replace(/(檢驗值|檢查值|檢查|測定|數值)$/,''))].filter(s=>s.length>=2);
