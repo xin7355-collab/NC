@@ -294,8 +294,8 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
   const st1 = await page.evaluate(() => ({ title: document.querySelector('#sheetBody h3').textContent, back: !!document.querySelector('#sheetBody [data-settings]'), vis: [...document.querySelectorAll('#sheetBody .tabp')].filter(p => !p.hidden).map(p => p.dataset.t).join(), smoke: $('#m-smokebox').offsetParent === null, app: !!document.querySelector('#m-tabs [data-t="app"]') }));
   await page.click('#sheetBody [data-settings]'); await page.waitForTimeout(300);
   const st2 = await page.evaluate(() => !!document.querySelector('#sheetBody #set-fz') && !document.querySelector('#v-me') && !!document.querySelector('#nav [data-v="ins"]') && !document.querySelector('#nav [data-v="self"]'));
-  check('右上角 ⚙️ 設定中心（原「我的」）：個人資料、家庭成員、顯示、備份、圖片、關於分組；點「基本資料」進到那一頁、有「‹ 設定」返回；沒吸菸時不顯示包數；底部導覽有「保險」（自我檢測搬進健康頁）',
-    /設定/.test(hub.title) && /個人資料｜家庭成員.*｜顯示｜資料匯出匯入｜菜色圖片｜關於/.test(hub.grp) && hub.exp && hub.fz === 3 && hub.mem >= 1 && /王小明 的資料/.test(st1.title) && st1.back && st1.vis === 'basic' && st1.smoke && !st1.app && st2, JSON.stringify([hub, st1, st2]));
+  check('右上角 ⚙️ 設定中心（原「我的」）：個人資料、家庭成員、顯示、運動示範、備份、圖片、關於分組；點「基本資料」進到那一頁、有「‹ 設定」返回；沒吸菸時不顯示包數；底部導覽有「保險」（自我檢測搬進健康頁）',
+    /設定/.test(hub.title) && /個人資料｜家庭成員.*｜顯示｜運動示範｜資料匯出匯入｜菜色圖片｜關於/.test(hub.grp) && hub.exp && hub.fz === 3 && hub.mem >= 1 && /王小明 的資料/.test(st1.title) && st1.back && st1.vis === 'basic' && st1.smoke && !st1.app && st2, JSON.stringify([hub, st1, st2]));
   await page.close();
   // 自動補齊全部菜色圖片：一次只跑一張、做完自動接下一張；連續失敗 3 次暫停（假時鐘快轉）
   horde.mode = 'ok'; let jobs = 0, maxOpen = 0, open = 0;
@@ -2322,7 +2322,7 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
   // =============== 6zzg. 動作示範動畫與復健：依病史／不適部位列出復健動作，跟著動畫數次數、每組結束暫停、放慢、回報痛感、前鏡頭對照（關掉就停） ===============
   {
     page = await newPage({ members: [{ id: 'a', name: '王小明', sex: 'm', birth: '1970-05-05', h: 170, w: 72, act: '1.375', goal: 'keep', role: 'me',
-      fit: { lim: ['knee'], lvl: 'new', days: 3, min: 30 }, cond: { items: [{ k: 'pf', y: 2025, st: 'fu' }] } }], active: 'a' });
+      fit: { lim: ['knee'], lvl: 'new', days: 3, min: 30 }, cond: { items: [{ k: 'pf', y: 2025, st: 'fu' }] } }], active: 'a', oldDemo: true });   // 火柴人預設隱藏（改看示範影片）：打開「顯示舊版動畫」再測
     const a1 = await page.evaluate(() => {
       const fin = q => [q.h, q.nk, q.hd, ...q.L.flat(), ...q.A.flat()].every(v => v.every(Number.isFinite));
       const okPts = Object.values(ANX).every(X => X.f.length >= 2 && X.f.every(([p]) => fin(anPts(AP(p)))) && X.cue.length > 0);
@@ -2434,7 +2434,7 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
     const srv3 = require('http').createServer((q, res) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, u === '/' ? 'index.html' : u);
       if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end() } res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res) });
     await new Promise(ok => srv3.listen(0, '127.0.0.1', ok)); const base = `http://127.0.0.1:${srv3.address().port}/`;
-    const seed = { members: [{ id: 'a', name: '王小明', sex: 'm', birth: '1980-01-01', h: 172, w: 70, act: '1.375', goal: 'keep', role: 'me' }], active: 'a' };
+    const seed = { members: [{ id: 'a', name: '王小明', sex: 'm', birth: '1980-01-01', h: 172, w: 70, act: '1.375', goal: 'keep', role: 'me' }], active: 'a', oldDemo: true };   // 3D 預設隱藏：打開「顯示舊版動畫」再測
     page = await newPage(seed, { url: base });
     const at0 = await page.evaluate(() => performance.getEntriesByType('resource').map(r => r.name).filter(n => n.includes('/3d/')));
     await page.evaluate(() => go('fit', 'move')); await page.waitForTimeout(200);
@@ -2490,7 +2490,7 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
     const srv4 = require('http').createServer((q, res) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, u === '/' ? 'index.html' : u);
       if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end() } res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res) });
     await new Promise(ok => srv4.listen(0, '127.0.0.1', ok)); const base = `http://127.0.0.1:${srv4.address().port}/`;
-    const seed = { members: [{ id: 'a', name: '王小明', sex: 'm', birth: '1980-01-01', h: 172, w: 70, act: '1.375', goal: 'keep', role: 'me' }], active: 'a' };
+    const seed = { members: [{ id: 'a', name: '王小明', sex: 'm', birth: '1980-01-01', h: 172, w: 70, act: '1.375', goal: 'keep', role: 'me' }], active: 'a', oldDemo: true };   // 3D 預設隱藏：打開「顯示舊版動畫」再測
     const open3d = async p => { await p.evaluate(() => go('fit', 'move')); await p.click('#h3d-go'); await p.waitForFunction(() => $('#h3d')?.dataset.state === 'ready' && H3D.ui && !H3D.busy, null, { timeout: 60000 }) };
     page = await newPage(seed, { url: base }); await open3d(page);
     // ① 品質：在 App 實際的播放路徑上量（跟轉檔工具自己算的數字分開）
@@ -2594,7 +2594,7 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
     const srv5 = require('http').createServer((q, res) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, u === '/' ? 'index.html' : u);
       if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end() } res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res) });
     await new Promise(ok => srv5.listen(0, '127.0.0.1', ok)); const base = `http://127.0.0.1:${srv5.address().port}/`;
-    const seed = { members: [{ id: 'a', name: '王小明', sex: 'm', birth: '1980-01-01', h: 172, w: 70, act: '1.375', goal: 'keep', role: 'me' }], active: 'a' };
+    const seed = { members: [{ id: 'a', name: '王小明', sex: 'm', birth: '1980-01-01', h: 172, w: 70, act: '1.375', goal: 'keep', role: 'me' }], active: 'a', oldDemo: true };   // 3D 預設隱藏：打開「顯示舊版動畫」再測
     page = await newPage(seed, { url: base }); await page.evaluate(() => go('fit', 'move')); await page.click('#h3d-go'); await page.waitForFunction(() => $('#h3d')?.dataset.state === 'ready' && H3D.ui && !H3D.busy, null, { timeout: 60000 });
     const MU = await page.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), Bq = s => document.querySelector('.h3dp ' + s), S = () => H3D.v.animState(), until = f => new Promise(r => { const g = () => f() ? r() : setTimeout(g, 30); g() });
       const sex = async x => { document.querySelector(`[data-h3dsex="${x}"]`).click(); await until(() => H3D.v?.sex === x && !H3D.busy); await w(50) }, ex = async id => { Bq(`[data-ex="${id}"]`).click(); await until(() => S().id === id && S().ready); H3D.v.pause() };
@@ -2678,7 +2678,7 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
     const old = JSON.parse(JSON.stringify(RJ)); old.items = [{ id: 'pushup', content: 'old000000000', status: 'approved', comments: {} }]; fs.writeFileSync(path.join(tmpDir, 'old.json'), JSON.stringify(old));
     const bad1 = { ...RJ, type: 'x' }, bad2 = { ...RJ, reviewer: { name: '', title: '物理治療師' } }, bad3 = { ...RJ, items: [{ id: 'lunge', content: PI.lunge.content, status: 'rejected', comments: {} }] };
     [bad1, bad2, bad3].forEach((j, i) => fs.writeFileSync(path.join(tmpDir, `bad${i + 1}.json`), JSON.stringify(j)));
-    const seed = { members: [{ id: 'a', name: '王小明', sex: 'm', birth: '1980-01-01', h: 172, w: 70, act: '1.375', goal: 'keep', role: 'me' }], active: 'a' };
+    const seed = { members: [{ id: 'a', name: '王小明', sex: 'm', birth: '1980-01-01', h: 172, w: 70, act: '1.375', goal: 'keep', role: 'me' }], active: 'a', oldDemo: true };   // 3D 預設隱藏：打開「顯示舊版動畫」再測
     page = await newPage(seed, { url: base }); await page.evaluate(() => go('fit', 'move')); await page.click('#h3d-go'); await page.waitForFunction(() => $('#h3d')?.dataset.state === 'ready' && H3D.ui && !H3D.busy, null, { timeout: 60000 });
     await page.waitForFunction(() => document.querySelectorAll('.rvi').length === 5 && document.querySelector('.h3dp')?.dataset.rv === 'ready'); await page.click('.rvp summary');
     const L = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.rvi')].map(x => [x.querySelector('b').textContent, x.querySelector('.tg').textContent + (x.querySelector('.note')?.textContent ? '｜' + x.querySelector('.note').textContent : '')])));
@@ -2722,7 +2722,7 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
       const f = path.join(ROOT, u); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end() } res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res) });
     await new Promise(ok => srv7.listen(0, '127.0.0.1', ok)); const base = `http://127.0.0.1:${srv7.address().port}/`;
     const ctx7 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'zh-TW', timezoneId: 'Asia/Taipei', serviceWorkers: 'allow' });
-    await ctx7.addInitScript(() => { if (sessionStorage.getItem('seeded')) return; localStorage.clear(); const set = (k, v) => localStorage.setItem('nc_' + k, JSON.stringify(v)); set('tour', 2); set('members', [{ id: 'a', name: '王小明', sex: 'm', birth: '1980-01-01', h: 172, w: 70, act: '1.375', goal: 'keep', role: 'me' }]); set('active', 'a'); sessionStorage.setItem('seeded', '1') });
+    await ctx7.addInitScript(() => { if (sessionStorage.getItem('seeded')) return; localStorage.clear(); const set = (k, v) => localStorage.setItem('nc_' + k, JSON.stringify(v)); set('tour', 2); set('members', [{ id: 'a', name: '王小明', sex: 'm', birth: '1980-01-01', h: 172, w: 70, act: '1.375', goal: 'keep', role: 'me' }]); set('active', 'a'); set('oldDemo', true); sessionStorage.setItem('seeded', '1') });
     const p7 = await ctx7.newPage(); p7.on('pageerror', e => errs.push(`[pageerror 6zzn] ${e.message}`)); p7.on('dialog', d => d.accept());
     const open3d = async () => { await p7.evaluate(() => go('fit', 'move')); await p7.click('#h3d-go'); await p7.waitForFunction(() => ($('#h3d')?.dataset.state === 'ready' && H3D.ui && !H3D.busy) || /沒有網路|失敗/.test($('#h3d-msg')?.textContent || ''), null, { timeout: 60000 }) };
     await p7.goto(base); await p7.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 20000 }); await open3d();
@@ -2750,6 +2750,8 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
       /動作 1／5/.test(LT.first) && /動作 2／5/.test(LT.later), JSON.stringify(LT));
     // 斷網：重新整理照樣開、3D 人物與下載過的動作照樣播；沒下載過的動作、人物說「目前沒有網路」（女性先從手機刪掉＝沒下載過）
     await p7.evaluate(async () => { const c = await caches.open('kw-3d-v1'); for (const r of await c.keys()) if (/female\.glb/.test(r.url)) await c.delete(r) });
+    // 影片清單：連網時開過一次（影片程式存進手機），斷網後要照樣打開
+    const VL0 = await p7.evaluate(async () => { S.set('vid', { v: 1, videos: [{ id: 'aaaaaaaaa01', name: '離線測試影片', topics: ['walk'] }] }); await vidGo('list', me()); for (let i = 0; i < 40 && !document.querySelector('#vl-body .vrow'); i++) await new Promise(r => setTimeout(r, 50)); const n = document.querySelectorAll('#vl-body .vrow').length; closeSheet(); return n });
     await ctx7.setOffline(true); await p7.reload(); await p7.waitForFunction(() => typeof go === 'function', null, { timeout: 20000 });
     await p7.evaluate(() => { const m = localStorage.getItem('nc_h3dsex'); return m }); await open3d();
     const OF = await p7.evaluate(async () => { const S = () => H3D.v?.animState?.(), w = ms => new Promise(r => setTimeout(r, ms)), r = { ready: $('#h3d')?.dataset.state, sex: H3D.v?.sex, msg0: $('#h3d-msg')?.textContent || '' };
@@ -2757,7 +2759,10 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
         document.querySelector('[data-ex="bridge"]').click(); await w(1500); r.bridgeMsg = document.querySelector('.h3dp .msg').textContent; r.off = document.querySelector('.h3dp .off')?.textContent || '' }
       return r });
     await p7.click('[data-h3dsex="female"]').catch(() => {}); await p7.waitForFunction(() => /沒有網路|失敗/.test($('#h3d-msg')?.textContent || ''), null, { timeout: 15000 }).catch(() => {}); const swMsg = await p7.evaluate(() => $('#h3d-msg')?.textContent || '');
+    const VL1 = await p7.evaluate(async () => { const t0 = document.querySelector('#toast')?.textContent || ''; await vidGo('list', me()); for (let i = 0; i < 40 && !document.querySelector('#vl-body .vrow'); i++) await new Promise(r => setTimeout(r, 50));
+      const r = { on: navigator.onLine, rows: document.querySelectorAll('#vl-body .vrow').length, name: document.querySelector('#vl-body .vrow b')?.textContent || '', toast: (document.querySelector('#toast')?.textContent || '').replace(t0, '') }; closeSheet(); return r });
     await ctx7.setOffline(false);
+    check('斷網時：影片清單照樣打開（影片程式連網載入過一次就存在手機，跟 App 提示的一樣）', VL0 === 1 && VL1.on === false && VL1.rows === 1 && VL1.name === '離線測試影片', JSON.stringify({ VL0, VL1 }));
     check('斷網時：App 照樣打開（頁面用上次存的）；已存的 3D 人物和深蹲照樣載入、播放；沒下載過的動作說「目前沒有網路：這個動作還沒存到這支手機」；沒存過的人物說「目前沒有網路：3D 人物還沒存到這支手機」',
       OF.ready === 'ready' && OF.squat && /目前沒有網路：這個動作還沒存到這支手機/.test(OF.bridgeMsg) && /目前沒有網路：3D 人物還沒存到這支手機/.test(swMsg), JSON.stringify({ OF, swMsg }));
     // 版本自動更新：有 Service Worker 時線上新版一樣會換上
@@ -2938,7 +2943,7 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
     const srv8 = require('http').createServer((q, res) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, u === '/' ? 'index.html' : u);
       if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end() } res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res) });
     await new Promise(ok => srv8.listen(0, '127.0.0.1', ok)); const base = `http://127.0.0.1:${srv8.address().port}/`, until = (fn, a) => page.waitForFunction(fn, a, { timeout: 90000 });
-    page = await newPage({ members: [{ id: 'a', name: '王小明', sex: 'm', birth: '1980-01-01', h: 172, w: 70, act: '1.375', goal: 'keep', role: 'me' }], active: 'a' }, { url: base });
+    page = await newPage({ members: [{ id: 'a', name: '王小明', sex: 'm', birth: '1980-01-01', h: 172, w: 70, act: '1.375', goal: 'keep', role: 'me' }], active: 'a', oldDemo: true }, { url: base });
     await page.evaluate(() => go('fit', 'move')); await page.waitForTimeout(200);
     // ① 載入前選人物：只換預覽圖（不下載 3D）、記在手機；重新整理後還是這個人物
     const P0 = await page.evaluate(() => ({ who: [...$$('.h3d-who [data-h3dsex]')].map(b => b.dataset.h3dsex + '=' + b.textContent).join('、'), ctl: $('#h3dCard .h3d-ctl').hidden, on: $('[data-h3dsex="male"]').getAttribute('aria-pressed') }));
@@ -3041,6 +3046,143 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
     check('舊報告自動升級：以前放進「其他項目」的左右 ABI、baPWV、麻疹抗體、血型，開 App 就搬成正式項目（ABI 取較低 0.86、baPWV 取較高 1500）並開始判讀；App 沒有欄位的（尿色）留在其他項目',
       PM.abi === 0.86 && PM.pwv === 1500 && PM.measles === '陰性' && PM.abo === 'O 型' && PM.left === '尿色' && /abi:2/.test(PM.ev) && /pwv:1/.test(PM.ev), JSON.stringify(PM));
     await page.close();
+  }
+
+  // =============== 6zzx. 示範影片（取代火柴人與 3D）：預設隱藏舊版動畫（設定可打開）、匯入影片清單檔（大小／數量上限、欄位清洗、去重複、預覽）、貼網址、放錯地方有引導、依家人狀況推薦、就醫警訊、按播放才連 YouTube、跟著做時暫停語音、完整備份 ===============
+  {
+    const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png' };
+    const srv9 = require('http').createServer((q, res) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, u === '/' ? 'index.html' : u);
+      if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end() } res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res) });
+    await new Promise(ok => srv9.listen(0, '127.0.0.1', ok)); const base = `http://127.0.0.1:${srv9.address().port}/`;
+    // 假 YouTube：記下每個連到 YouTube／ytimg 的請求（測試不連外網）
+    const yt = [], YT = /^https:\/\/([a-z0-9-]+\.)*(youtube(-nocookie)?\.com|youtu\.be|ytimg\.com|googlevideo\.com)\//; await ctx.route(YT, r => { yt.push(r.request().url()); return r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>fake</title><p>fake player</p>' }) });
+    const V = (id, o = {}) => ({ id, name: '影片 ' + id.slice(-2), title: '原標題 ' + id, channel: '測試頻道', lang: 'zh-TW', type: '跟練', level: '入門', topics: ['pf'], moves: [], cand: [], avoid: [], caution: [], redflags: [], ...o });
+    const list = { app: 'kinwell-videos', v: 1, title: '測試清單', videos: [
+      V('aaaaaaaaa01', { name: '足底筋膜：毛巾拉', moves: ['towelst'], redflags: ['foot'] }), V('aaaaaaaaa02', { name: '負重捲腹', topics: ['abs'], avoid: ['preg', 'osteo'], redflags: ['back'] }),
+      V('aaaaaaaaa03', { name: '靠牆蹲', topics: ['core'], caution: ['bp2'], warn: '用力時不要憋氣' }), V('aaaaaaaaa04', { name: '<img src=x onerror="window.__x=1">', title: '<script>window.__x=1</script>', topics: ['knee'] }),
+      { id: 'short', name: '代碼太短' }, V('aaaaaaaaa01', { name: '重複的' }), { url: 'https://youtu.be/bbbbbbbbb01?t=30', name: '只有網址', topics: ['neck'] },
+      { url: 'javascript:alert(1)//www.youtube.com/watch?v=ccccccccc01', name: '惡意網址' }, V('aaaaaaaaa05', { evil: '<b>', start: -5, topics: ['__proto__', 'walk'], moves: ['__proto__', 'bridge'], avoid: ['constructor'], lang: 'xx', review: { by: '假審核', ok: true } })] };
+    const seed = { members: [{ id: 'p', name: '孕媽', sex: 'f', birth: '1992-03-01', h: 160, w: 60, act: '1.375', goal: 'keep', role: 'me', fit: { lim: ['preg'], lvl: 'mid', days: 3, min: 30 }, cond: { items: [{ k: 'pf', y: 2025, st: 'fu' }] } },
+      { id: 'o', name: '骨鬆', sex: 'f', birth: '1950-03-01', h: 150, w: 48, act: '1.2', goal: 'keep', cond: { items: [{ k: 'osteo', y: 2023, st: 'tx' }] } }, { id: 'y', name: '一般', sex: 'm', birth: '1985-03-01', h: 172, w: 70, act: '1.375', goal: 'keep', fit: { lim: [], lvl: 'mid', days: 3, min: 30 } }], active: 'p' };
+    page = await newPage(seed, { url: base });
+    // ① 預設：運動頁看不到 3D 卡和火柴人，換成示範影片卡；跟著做沒有小人、有節奏進度條；開 App 不載入影片程式和 3D 檔案
+    const A = await page.evaluate(async () => { go('fit', 'move'); await new Promise(r => setTimeout(r, 100)); const pane = $('#fitBody .subp[data-sub="move"]');
+      const r = { h3d: !!$('#h3dCard'), svg: pane.querySelectorAll('svg.anim').length, card: $('#vidCard')?.textContent || '', rows: pane.querySelectorAll('[data-anim]').length };
+      openAnim('chairsq'); r.sheetSvg = $('#sheetBody').querySelectorAll('svg.anim').length; r.bar = !!$('#sheetBody .anbar i'); r.noVid = $('#an-vid')?.textContent || ''; closeSheet();
+      r.res = performance.getEntriesByType('resource').map(x => x.name).filter(n => /\/3d\/|\/video\//.test(n)); return r });
+    await page.click('#gearBtn'); await page.waitForTimeout(150); await page.click('[data-olddemo]'); await page.waitForTimeout(150);
+    const A2 = await page.evaluate(() => { const pane = $('#fitBody .subp[data-sub="move"]'); return { on: S.get('oldDemo', false), pressed: $('[data-olddemo]').getAttribute('aria-pressed'), h3d: !!$('#h3dCard'), svg: pane.querySelectorAll('svg.anim[data-k]').length, vid: !!$('#vidCard'),
+      an: (() => { openAnim('chairsq'); const a = { svg: !!$('#sheetBody svg.anim'), anVid: !!$('#an-vid'), bar: !!$('#sheetBody .anbar') }; closeSheet(); openSettings(); return a })() } });
+    await page.click('[data-olddemo]'); await page.waitForTimeout(150);
+    const A3 = await page.evaluate(() => ({ on: S.get('oldDemo', false), h3d: !!$('#h3dCard'), svg: $('#fitBody').querySelectorAll('svg.anim').length })); await page.evaluate(() => closeSheet());
+    check('火柴人和 3D 預設隱藏：動作頁沒有 3D 卡和小人縮圖、換成「示範影片」卡（沒清單時教你匯入）；跟著做沒有小人、改成節奏進度條；開 App 不下載 3D 和影片程式；設定 →「顯示舊版動畫」打開就回來（示範影片卡照樣在；跟著做有小人、沒清單時不多塞影片提示），關掉又隱藏（記在手機）',
+      !A.h3d && A.svg === 0 && /還沒有影片清單/.test(A.card) && A.rows >= 20 && A.sheetSvg === 0 && A.bar && /還沒有示範影片/.test(A.noVid) && !A.res.length && A2.on === true && A2.pressed === 'true' && A2.h3d && A2.svg >= 20 && A2.vid && A2.an.svg && !A2.an.anVid && !A2.an.bar && A3.on === false && !A3.h3d && A3.svg === 0 && !yt.length,
+      JSON.stringify({ A, A2, A3, yt: yt.length }));
+    // ② 匯入影片清單檔：先預覽（新增／略過與原因）、確認才存；欄位清洗；惡意文字只當文字；重複匯入不會變兩份
+    const buf = o => Buffer.from(JSON.stringify(o));
+    await page.evaluate(() => go('fit', 'move')); await page.click('#vidCard [data-vid]'); await page.waitForSelector('#vm-file', { state: 'attached' });
+    await page.setInputFiles('#vm-file', { name: 'kinwell-videos-test.json', mimeType: 'application/json', buffer: buf(list) }); await page.waitForSelector('#vt-ok');
+    const B0 = await page.evaluate(() => ({ txt: $('#sheetBody').textContent, saved: vidL().length }));
+    await page.click('#vt-ok'); await page.waitForTimeout(200);
+    const B1 = await page.evaluate(() => { const L = vidL(), g = id => L.find(v => v.id === id) || {}; return { n: L.length, ids: L.map(v => v.id).join(), url: g('bbbbbbbbb01'), five: g('aaaaaaaaa05'), xss: g('aaaaaaaaa04').name, toast: $('#toast').textContent } });
+    await page.evaluate(() => { closeSheet(); go('fit', 'move'); document.querySelector('#vidCard [data-vid]').click() }); await page.waitForSelector('#vl-body .vrow'); await page.fill('#vl-q', '測試頻道'); await page.waitForTimeout(350);
+    const B2 = await page.evaluate(() => ({ xss: window.__x || 0, img: document.querySelectorAll('#sheetBody img').length, script: document.querySelectorAll('#sheetBody script').length, txt: $('#vl-body').textContent }));
+    await page.evaluate(() => { closeSheet(); go('fit', 'move') }); await page.evaluate(() => document.querySelector('#vidCard [data-vid]').click()); await page.waitForTimeout(200); await page.click('#sheetBody [data-vid="set"]'); await page.waitForSelector('#vm-file', { state: 'attached' });
+    await page.setInputFiles('#vm-file', { name: 'kinwell-videos-test.json', mimeType: 'application/json', buffer: buf(list) }); await page.waitForSelector('#vt-ok');
+    const B3 = await page.evaluate(() => $('#sheetBody').textContent); await page.click('#vt-ok'); await page.waitForTimeout(200); const B4 = await page.evaluate(() => vidL().length);
+    check('匯入影片清單檔：先預覽「新增 6 支、略過 3 筆」和原因（代碼不對、跟前面重複），按確認才存；只用網址的取出影片代碼和開始秒數；不認得的欄位（evil、review）、主題、動作、狀況代號丟掉，負的開始秒數改 0；名稱裡的 HTML 只當文字、不會執行；再匯入一次是「更新 6 支」、不會變兩份',
+      /新增 6 支/.test(B0.txt) && /略過 3 筆/.test(B0.txt) && /影片代碼不對/.test(B0.txt) && /跟前面重複/.test(B0.txt) && B0.saved === 0 && B1.n === 6 && !/ccccccccc01|short/.test(B1.ids) && B1.url.start === 30 && B1.url.topics?.join() === 'neck'
+        && !('evil' in B1.five) && !('review' in B1.five) && B1.five.start === 0 && B1.five.topics?.join() === 'walk' && B1.five.moves?.join() === 'bridge' && !B1.five.avoid?.length && B1.five.lang === '' && B1.xss === '<img src=x onerror="window.__x=1">'
+        && B2.xss === 0 && B2.img === 0 && B2.script === 0 && /<img src=x/.test(B2.txt) && /新增 0 支、更新 6 支/.test(B3) && B4 === 6 && /新增 6 支/.test(B1.toast), JSON.stringify({ B0: B0.txt.slice(0, 200), B1, B2: { ...B2, txt: B2.txt.slice(0, 80) }, B3: B3.slice(0, 120), B4 }));
+    // ③ 上限與放錯地方：> 512 KB 不讀、> 500 支只收 500；備份檔放進影片清單 → 說去哪裡還原；影片清單檔放進「匯入備份」→ 改走影片清單匯入（健康資料不動）
+    await page.setInputFiles('#vm-file', { name: 'big.json', mimeType: 'application/json', buffer: Buffer.alloc(600 * 1024, 32) }); await page.waitForTimeout(150); const C1 = await page.evaluate(() => $('#toast').textContent);
+    await page.setInputFiles('#vm-file', { name: 'many.json', mimeType: 'application/json', buffer: buf({ app: 'kinwell-videos', videos: Array.from({ length: 501 }, (_, i) => ({ id: 'v' + String(i).padStart(10, '0'), name: 'n' + i })) }) }); await page.waitForSelector('#vt-ok');
+    const C2 = await page.evaluate(() => $('#sheetBody').textContent); await page.evaluate(() => closeSheet());
+    const bk = await page.evaluate(() => JSON.stringify(packData(null)));
+    await page.evaluate(() => document.querySelector('#vidCard [data-vid]').click()); await page.waitForTimeout(150); await page.click('#sheetBody [data-vid="set"]'); await page.waitForSelector('#vm-file', { state: 'attached' });
+    await page.setInputFiles('#vm-file', { name: 'kinwell-all.json', mimeType: 'application/json', buffer: Buffer.from(bk) }); await page.waitForTimeout(150); const C3 = await page.evaluate(() => $('#toast').textContent);
+    await page.evaluate(() => closeSheet()); const mem0 = await page.evaluate(() => JSON.stringify(MEM));
+    await page.setInputFiles('#importFile', { name: 'kinwell-videos-x.json', mimeType: 'application/json', buffer: buf({ app: 'kinwell-videos', v: 1, videos: [V('ddddddddd01', { name: '放錯地方的' })] }) }); await page.waitForSelector('#vt-ok');
+    const C4 = await page.evaluate(() => $('#sheetBody').textContent); await page.click('#vt-ok'); await page.waitForTimeout(150); const C5 = await page.evaluate(m0 => ({ n: vidL().length, mem: JSON.stringify(MEM) === m0 }), mem0);
+    check('上限與放錯地方：超過 512 KB 的檔案不讀、說明原因；501 支只收 500 支、加上手機裡已有的也不超過 500 支，並說明；備份檔放進影片清單 → 告訴你到「資料匯出匯入 → 匯入」還原；影片清單檔放進「匯入備份」→ 改走影片清單匯入（有說明、家人資料不變）',
+      /超過影片清單上限 512 KB/.test(C1) && /新增 494 支/.test(C2) && /檔案有 501 支，超過上限 500 支/.test(C2) && /已經有 6 支，超過上限 500 支：6 支沒有加入/.test(C2) && /這是 Kinwell 備份檔/.test(C3) && /資料匯出匯入/.test(C3) && /你在「匯入備份」選了影片清單檔/.test(C4) && C5.n === 7 && C5.mem, JSON.stringify({ C1, C2: C2.slice(0, 160), C3, C4: C4.slice(0, 120), C5 }));
+    // ④ 貼網址：一整段文字自動抓出 YouTube 連結（watch、youtu.be、shorts、m.、開始時間），播放清單不收；名稱取同一行或上一行
+    await page.evaluate(() => { closeSheet(); document.querySelector('#vidCard [data-vid]').click() }); await page.waitForTimeout(150); await page.click('#sheetBody [data-vid="set"]'); await page.waitForSelector('#vm-txt');
+    await page.fill('#vm-txt', '1. 肩頸放鬆 https://youtu.be/eeeeeeeee01?si=x&t=1m5s\n【膝蓋保養】\nhttps://www.youtube.com/shorts/eeeeeeeee02\n- [腰痛](https://m.youtube.com/watch?v=eeeeeeeee03&t=90)\n播放清單 https://www.youtube.com/playlist?list=PL1\nhttps://youtu.be/aaaaaaaaa01');
+    await page.selectOption('#vm-top', 'neck'); await page.click('#vm-find'); await page.waitForSelector('#vm-add'); const D1 = await page.evaluate(() => $('#vm-out').textContent);
+    await page.click('#vm-add'); await page.waitForTimeout(150);
+    const D2 = await page.evaluate(() => vidL().filter(v => /^eeeeeeeee/.test(v.id)).map(v => `${v.id}|${v.name}|${v.start}|${v.short}|${v.topics.join()}`).join(';'));
+    check('貼上網址：一整段文字抓出 3 支新影片（已經有的不重複加、播放清單不收並說明），名稱取同一行或上一行的文字、開始時間（1m5s＝65 秒、t=90）、Shorts 有標示，放進選的部位；自己貼的有「先問醫師或物理治療師」提醒',
+      /找到 4 支/.test(D1) && /新增 3 支/.test(D1) && /已經有 1 支/.test(D1) && /1 個網址不是單支影片/.test(D1) && /先問醫師或物理治療師/.test(D1)
+        && D2 === 'eeeeeeeee01|肩頸放鬆|65|false|neck;eeeeeeeee02|膝蓋保養|0|true|neck;eeeeeeeee03|腰痛|90|false|neck', JSON.stringify({ D1, D2 }));
+    // ⑤ 依家人狀況推薦：懷孕中、骨質疏鬆的推薦裡沒有負重捲腹（部位或搜尋看得到，紅字標原因）；有足底筋膜炎的排前面；要注意的有提醒
+    const rec = async id => { await page.evaluate(id => { closeSheet(); ACT = id; S.set('active', id); renderAll(); go('fit', 'move'); document.querySelector('#vidCard [data-vid]').click() }, id); await page.waitForSelector('#vl-body .vrow');
+      const r = await page.evaluate(() => ({ rec: $('#vl-body').textContent })); await page.click('[data-vg="健身"]'); await page.waitForTimeout(120); r.fit = await page.evaluate(() => $('#vl-body').textContent); return r };
+    const E = { p: await rec('p'), o: await rec('o'), y: await rec('y') };
+    check('依家人狀況推薦：懷孕中、骨質疏鬆的「推薦」沒有負重捲腹，點「健身」看得到但紅字「不建議：懷孕中／骨質疏鬆」；有足底筋膜炎（病史）的推薦排在「跟病史有關」；沒有限制的人推薦裡有；血壓 ≥160/100 才提醒的不會亂提醒',
+      !/負重捲腹/.test(E.p.rec) && /負重捲腹[^▶]*不建議：懷孕中/.test(E.p.fit) && !/負重捲腹/.test(E.o.rec) && /負重捲腹[^▶]*不建議：骨質疏鬆/.test(E.o.fit) && /跟孕媽的病史、不舒服的部位有關[^]*足底筋膜：毛巾拉[^]*大家都可以做/.test(E.p.rec)
+        && /負重捲腹/.test(E.y.fit) && !/負重捲腹不建議/.test(E.y.fit) && !/要注意：血壓/.test(E.y.fit), JSON.stringify(E).slice(0, 900));
+    // ⑥ 一支影片：按「播放」前不連 YouTube；第一次播放前顯示完整就醫警訊；播放器只帶影片代碼和秒數（隱私強化模式、保留網站來源）；沒網路說清楚
+    await page.evaluate(() => { closeSheet(); ACT = 'p'; renderAll(); go('fit', 'move'); document.querySelector('#vidCard [data-vid]').click() }); await page.waitForSelector('#vl-body .vrow'); yt.length = 0;
+    await page.fill('#vl-q', '毛巾'); await page.waitForTimeout(350); await page.click('#vl-body [data-vk="aaaaaaaaa01"]'); await page.waitForSelector('#vd-p');
+    const F0 = await page.evaluate(() => ({ rf: $('#sheetBody .vrf')?.textContent || '', btn: $('[data-vplay]').textContent, a: $('#sheetBody a[href*="youtube.com/watch"]')?.outerHTML || '', yt: performance.getEntriesByType('resource').filter(r => /youtube|ytimg/.test(r.name)).length, rev: $('#sheetBody').textContent }));
+    const F0yt = yt.length; await page.click('[data-vplay]'); await page.waitForTimeout(300);
+    const F1 = await page.evaluate(() => { const f = $('#vd-p iframe'); return { src: f?.getAttribute('src'), ref: f?.getAttribute('referrerpolicy'), fs: f?.hasAttribute('allowfullscreen'), ack: S.get('vidAck', []), rf: !!$('#sheetBody .vrf'), line: $('#sheetBody details')?.textContent || '' } });
+    await page.evaluate(() => { closeSheet(); document.querySelector('#vidCard [data-vid]').click() }); await page.waitForSelector('#vl-body .vrow'); await page.fill('#vl-q', '毛巾'); await page.waitForTimeout(350); await page.click('#vl-body [data-vk="aaaaaaaaa01"]'); await page.waitForSelector('#vd-p');
+    const F2 = await page.evaluate(() => ({ rf: !!$('#sheetBody .vrf'), btn: $('[data-vplay]').textContent }));
+    await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })); await page.click('[data-vplay]'); await page.waitForTimeout(100);
+    const F3 = await page.evaluate(() => ({ off: $('#vd-p').textContent, iframe: !!$('#vd-p iframe') })); await page.evaluate(() => { delete navigator.onLine; closeSheet() });
+    check('播放：按「播放」之前不連 YouTube（縮圖預設不載入）；第一次播放前顯示完整的就醫警訊（腳：糖尿病腳有傷口…），按「我看過警訊，▶ 播放」後記住、之後只顯示一行；播放器用隱私強化模式、網址只有影片代碼和固定參數、保留網站來源（避免錯誤 153）、可全螢幕；「在 YouTube 開啟」另開分頁；顯示「待專業審核」；沒網路時說要連網、計數照樣能用',
+      F0yt === 0 && F0.yt === 0 && /有糖尿病的人腳有傷口/.test(F0.rf) && /我看過警訊/.test(F0.btn) && /target="_blank"/.test(F0.a) && /noopener/.test(F0.a) && /待專業審核/.test(F0.rev)
+        && F1.src === 'https://www.youtube-nocookie.com/embed/aaaaaaaaa01?rel=0&playsinline=1&hl=zh-TW&autoplay=1' && F1.ref === 'strict-origin-when-cross-origin' && F1.fs && F1.ack.includes('foot') && !F1.rf && /就醫警訊/.test(F1.line)
+        && yt.length >= 1 && yt.every(u => u.startsWith('https://www.youtube-nocookie.com/embed/aaaaaaaaa01')) && !F2.rf && /^▶ 播放$/.test(F2.btn) && /目前沒有網路/.test(F3.off) && /計數照樣能用/.test(F3.off) && !F3.iframe,
+      JSON.stringify({ F0yt, F0: { ...F0, rev: undefined }, F1, F2, F3, yt }));
+    // ⑦a 跟著做第一次（這個部位的警訊還沒看過）：影片區精簡、「開始」在第一屏；按「▶ 播放示範影片」才展開完整警訊和「在 YouTube 開啟」，按「我看過警訊，▶ 播放」才連 YouTube
+    const G0 = await page.evaluate(async () => { S.set('vidAck', []); openAnim('towelst'); for (let i = 0; i < 40 && !document.querySelector('#an-vid .vmv'); i++) await new Promise(r => setTimeout(r, 50));
+      await new Promise(r => setTimeout(r, 450));
+      const vis = s => { const e = $(s); return !!e && !!e.offsetParent }, go = $('#an-go').getBoundingClientRect();
+      const r = { goIn: go.bottom <= innerHeight, goB: Math.round(go.bottom), rf: vis('#an-vid .vrf'), a: vis('#an-vid a[href*="youtube.com"]'), box: vis('#an-vid .vbox') };
+      document.querySelector('#an-vid [data-vgate]')?.click();
+      r.rf2 = vis('#an-vid .vrf') && /有糖尿病的人腳有傷口/.test($('#an-vid .vrf').textContent); r.btn = $('#an-vid [data-vplay]')?.textContent; r.a2 = vis('#an-vid a[href*="youtube.com"]'); r.ack0 = S.get('vidAck', []).length;
+      document.querySelector('#an-vid [data-vplay]')?.click(); r.ack = S.get('vidAck', []); r.iframe = vis('#an-vid iframe'); r.rf3 = vis('#an-vid .vrf');
+      document.querySelector('#an-vid [data-vfold]')?.click(); r.box2 = vis('#an-vid .vbox'); closeSheet(); return r });
+    check('跟著做第一次（這個部位的就醫警訊還沒看過）：影片區精簡，「開始」在手機第一屏；按「▶ 播放示範影片」才展開完整警訊和「在 YouTube 開啟」（不能繞過警訊）；按「我看過警訊，▶ 播放」才記住並播放，收起影片就整塊收掉',
+      G0.goIn && !G0.rf && !G0.a && !G0.box && G0.rf2 && /我看過警訊/.test(G0.btn) && G0.a2 && G0.ack0 === 0 && G0.ack.includes('foot') && G0.iframe && !G0.rf3 && !G0.box2, JSON.stringify(G0));
+    // ⑦ 跟著做：上方是這個動作的示範影片；播放時暫停 App 的語音報數，收起影片或關掉就恢復；計數照樣跑
+    const G = await page.evaluate(async () => { const said = []; Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speak: u => said.push(u.text), cancel: () => {} } });
+      openAnim('towelst'); for (let i = 0; i < 40 && !document.querySelector('#an-vid [data-vplay]'); i++) await new Promise(r => setTimeout(r, 50));
+      const r = { area: $('#an-vid').textContent }; document.querySelector('#an-vid [data-vplay]').click(); r.hush = VO.hush; r.hint = !$('#an-vid .vhint').hidden; r.iframe = !!$('#an-vid iframe');
+      VO.say('測試'); r.quiet = !said.length; document.querySelector('#an-vid [data-vfold]').click(); r.hush2 = VO.hush; r.iframe2 = !!$('#an-vid iframe'); VO.say('恢復'); r.said = [...said];
+      document.querySelector('#an-vid [data-vplay]').click(); closeSheet(); r.hush3 = VO.hush; delete window.speechSynthesis; return r });
+    check('跟著做：上方顯示這個動作的示範影片（毛巾拉足底）；播放時暫停 App 的語音報數並說明，按「收起影片」恢復，關掉視窗也恢復',
+      /足底筋膜：毛巾拉/.test(G.area) && G.hush === 1 && G.hint && G.iframe && G.quiet && G.hush2 === 0 && !G.iframe2 && G.said.join() === '恢復' && G.hush3 === 0, JSON.stringify(G));
+    // ⑦b 打開「顯示舊版動畫」＝把動畫加回來，不是拿掉影片：動作頁 3D 卡和示範影片卡都在，跟著做有小人也有這個動作的影片
+    const G2 = await page.evaluate(async () => { S.set('oldDemo', true); closeSheet(); renderFit(); go('fit', 'move'); const r = { h3d: !!$('#h3dCard'), card: !!$('#vidCard [data-vid="list"]') };
+      openAnim('towelst'); for (let i = 0; i < 40 && !document.querySelector('#an-vid .vmv'); i++) await new Promise(ok => setTimeout(ok, 50));
+      r.svg = !!$('#sheetBody svg.anim'); r.vmv = !!$('#an-vid .vmv'); closeSheet(); S.set('oldDemo', false); renderFit(); return r });
+    check('打開「顯示舊版動畫」是把動畫加回來、不是拿掉影片：動作頁 3D 卡和示範影片卡都在；跟著做有小人，也有這個動作的示範影片', G2.h3d && G2.card && G2.svg && G2.vmv, JSON.stringify(G2));
+    // ⑧ 完整備份含影片清單（單一成員的不含）；還原「取代全部」換成備份的清單（再清洗一次）；縮圖開關打開才載入縮圖
+    const H = await page.evaluate(async () => { const all = packData(null), one = packData('p'), n = vidL().length; S.set('vid', null);
+      applyImport(cleanBackup(all), { ...all, vid: { videos: [...all.vid.videos, { id: 'x', name: 'bad' }, { id: 'fffffffff01', name: '<b>新</b>', topics: ['knee'] }] } }, 'replace');
+      for (let i = 0; i < 40 && vidL().length !== n + 1; i++) await new Promise(r => setTimeout(r, 50));
+      return { inAll: all.vid?.videos?.length === n, inOne: 'vid' in one, n, after: vidL().length, newOne: vidL().find(v => v.id === 'fffffffff01')?.name } });
+    await page.evaluate(() => { closeSheet(); document.querySelector('#vidCard [data-vid]').click() }); await page.waitForSelector('#vl-body .vrow'); await page.click('#sheetBody [data-vid="set"]'); await page.waitForSelector('#vm-th');
+    await page.click('#vm-th'); await page.evaluate(() => document.querySelector('#sheetBody [data-vid="list"]').click()); await page.waitForSelector('#vl-body .vrow');
+    const H2 = await page.evaluate(() => ({ th: S.get('vidThumb', false), imgs: [...document.querySelectorAll('#vl-body img.vth')].map(i => i.getAttribute('src')).slice(0, 2), ref: document.querySelector('#vl-body img.vth')?.getAttribute('referrerpolicy') }));
+    await page.evaluate(() => S.set('vidThumb', false));
+    check('完整備份含影片清單（單一成員的不含）；還原時影片清單再清洗一次（壞的代碼丟掉、文字照存成純文字）；縮圖預設關，打開才從 YouTube 圖片伺服器載入（不送網站來源）',
+      H.inAll && !H.inOne && H.after === H.n + 1 && H.newOne === '<b>新</b>' && H2.th === true && /^https:\/\/i\.ytimg\.com\/vi\/[A-Za-z0-9_-]{11}\/mqdefault\.jpg$/.test(H2.imgs[0] || '') && H2.ref === 'no-referrer', JSON.stringify({ H, H2 }));
+    // ⑨ 手機裡的影片資料被改壞（清單裡有 null、看過的警訊不是陣列）不會讓運動頁或播放當掉；貼上一行超長文字（中間夾 8 萬個空白）不會卡住
+    const I = await page.evaluate(async () => { const r = {}, keep = localStorage.getItem('nc_vid'), keepA = localStorage.getItem('nc_vidAck');
+      try { localStorage.setItem('nc_vid', JSON.stringify({ v: 1, videos: [null, 7, { id: 'aaaaaaaaa01', name: '還在', topics: ['foot'], moves: ['towelst'], redflags: ['foot'] }] })); closeSheet(); renderFit(); go('fit', 'move'); r.card = $('#vidCard')?.textContent || ''; r.tag = !!document.querySelector('#fitBody [data-anim="towelst"] .tg') } catch (e) { r.err1 = e.message }
+      try { localStorage.setItem('nc_vidAck', '5'); openAnim('towelst'); for (let i = 0; i < 40 && !document.querySelector('#an-vid .vmv'); i++) await new Promise(ok => setTimeout(ok, 50));
+        document.querySelector('#an-vid [data-vgate]')?.click(); document.querySelector('#an-vid [data-vplay]')?.click(); r.ack = S.get('vidAck', null); r.iframe = !!$('#an-vid iframe'); document.querySelector('#an-vid [data-vfold]')?.click(); closeSheet() } catch (e) { r.err2 = e.message }
+      if (keep === null) localStorage.removeItem('nc_vid'); else localStorage.setItem('nc_vid', keep); if (keepA === null) localStorage.removeItem('nc_vidAck'); else localStorage.setItem('nc_vidAck', keepA); renderFit(); return r });
+    // 超長一行：在 Node 量（測試用的 Chromium 遇到過度回溯會自動改用線性引擎，量不出來；iPhone Safari 沒有這個保護）
+    { const VM = await import(require('url').pathToFileURL(path.join(ROOT, 'video/videos.js')).href), t0 = Date.now(), fx = VM.fromText('a' + ' '.repeat(80000) + 'x https://youtu.be/ggggggggg01'); I.ms = Date.now() - t0; I.found = fx.list.map(x => x.id).join() }
+    check('手機裡的影片資料被改壞（清單裡混了 null、數字；看過的警訊被改成數字）：運動頁照樣顯示（壞的略過、好的照常標「▶ 影片」），跟著做照樣能確認警訊、播放；貼一行中間夾 8 萬個空白的文字 ≤ 300 毫秒、照樣抓到影片',
+      !I.err1 && !I.err2 && /已匯入 \d+ 支/.test(I.card) && I.tag && Array.isArray(I.ack) && I.ack.includes('foot') && I.iframe && I.ms <= 300 && I.found === 'ggggggggg01', JSON.stringify(I));
+    await page.close(); await ctx.unroute(YT); srv9.close();
   }
 
   // =============== 7. 版本自動更新（本機 http 伺服器模擬 GitHub Pages） ===============
