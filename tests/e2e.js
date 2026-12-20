@@ -35,6 +35,8 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
     p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) errs.push(`[console] ${m.text()}`) });
     // 每個分頁第一次載入時清空並寫入自己的測試資料（同一分頁重新整理時保留）。
     // 只看 sessionStorage 不夠：file:// 頁面重新整理時偶爾讀不到，會把資料重設回種子（飲食習慣測試約 1/4 機率失敗）→ 另外在 localStorage 記這個分頁專屬的代碼
+    // 2026-12 查到根本原因：file:// 頁面重新整理時，Chromium 偶爾給新頁面空的或舊的 localStorage／sessionStorage（App 自己也讀不到），代碼也救不了；
+    // 同一個環境開著其他 file:// 分頁時約 1/10 重現，http 載入 0/60。所以要重新整理頁面的測試一律用本機 http 載入（6r、6zzi 等）
     const tok = Math.random().toString(36).slice(2);
     if (seed) await p.addInitScript(([s, tok]) => { if (!sessionStorage.getItem('seeded') && localStorage.getItem('__seedTok') !== tok) { localStorage.clear(); for (const [k, v] of Object.entries({ tour: 2, ...s })) localStorage.setItem('nc_' + k, JSON.stringify(v)); localStorage.setItem('__seedTok', tok); sessionStorage.setItem('seeded', '1') } }, [seed, tok]);
     await p.goto(o.url || PAGE); await p.waitForTimeout(500); return p };
@@ -2401,11 +2403,15 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
 
   // =============== 6zzi. 每天固定吃喝分析：咖啡因、添加糖、酒精、鈉合計對照上限；交叉比對報告、病史、用藥（紅麴＋statin、納豆＋Warfarin、葡萄柚、啤酒＋尿酸、LDL＋咖啡）；選取、加減份量會存、備份清洗、AI 提示詞帶上 ===============
   {
+    // 這段要重新整理頁面，所以用本機 http 載入（見 newPage 的說明：file:// 重新整理偶爾拿到空的儲存空間）
+    const srvH = require('http').createServer((q, res) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, u === '/' ? 'index.html' : u);
+      if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end() } res.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html; charset=utf-8' : f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' }); fs.createReadStream(f).pipe(res) });
+    await new Promise(ok => srvH.listen(0, '127.0.0.1', ok));
     page = await newPage({ members: [{ id: 'a', name: '王小明', sex: 'm', birth: '1975-05-05', h: 170, w: 80, act: '1.375', goal: 'keep', role: 'me',
       cond: { items: [{ k: 'htn', y: 2023, st: 'fu' }], meds: 'Atorvastatin 20mg、Warfarin 5mg', allergy: '', surg: '' }, hab: { coffee: 4, boba: 1, beer: 2, ryr: 1, natto: 1, grape: 1 } },
       { id: 'b', name: '王小美', sex: 'f', birth: '1992-03-03', h: 160, w: 52, act: '1.375', goal: 'keep', role: 'family', fit: { lim: ['preg'] }, hab: { coffee: 3 } },
       { id: 'c', name: '王小華', sex: 'm', birth: '1990-01-01', h: 175, w: 68, act: '1.375', goal: 'keep', role: 'family', hab: { veg: 2, water: 4 } }],
-      active: 'a', labs: { a: [{ id: 'l1', t: '2026-06-01', hospital: '甲醫院', items: { ldl: { v: 165 }, ua: { v: 8.2 }, tg: { v: 220 }, ggt: { v: 90 } }, extra: [] }] } });
+      active: 'a', labs: { a: [{ id: 'l1', t: '2026-06-01', hospital: '甲醫院', items: { ldl: { v: 165 }, ua: { v: 8.2 }, tg: { v: 220 }, ggt: { v: 90 } }, extra: [] }] } }, { url: `http://127.0.0.1:${srvH.address().port}/` });
     const h1 = await page.evaluate(() => { const E = habEval(me()), f = (k, lv, re) => E.out.some(o => o.k === k && o.lv === lv && re.test(o.why + o.alt));
       go('menu', 'nutri'); const card = $('#habCard').textContent, B = habEval(MEM.find(x => x.id === 'b')), Cc = habEval(MEM.find(x => x.id === 'c'));
       return { sum: E.sum, caf: f('c', 1, /咖啡因每天約 440 mg，超過成人上限 400 mg/) && f('c', 1, /血壓偏高/), sug: f('s', 2, /添加糖每天約 35 g/), alc: f('a', 2, /脂肪肝或肝指數偏高.*這段期間不要喝/),
@@ -2425,7 +2431,7 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
     check('加入「無糖茶」、啤酒減到 0 就移除、咖啡加 1 杯，重新整理後還在；備份檔的飲食習慣會清洗（未知項目、負數拿掉、上限 20）；AI 提示詞附上每天固定吃喝',
       h2.hab === '{"coffee":5,"tea":1,"boba":1,"grape":1,"ryr":1,"natto":1}' && h2.cb === '{"coffee":3,"water":20}' && h2.open && /【每天固定吃喝】黑咖啡 每天 4 杯、手搖飲（含糖） 每天 1 杯/.test(h1.ai),
       JSON.stringify({ hab: h2.hab, cb: h2.cb, ai: (h1.ai.match(/【每天固定吃喝】[^\n]*/) || [''])[0] }));
-    await page.close();
+    await page.close(); srvH.close();
   }
 
   // =============== 6zzj. 3D 真人示範（第二階段：男女人物模型）：按需載入、男女切換不累積記憶體、正側背視角、離開就釋放、省電模式、下載失敗與不支援 3D 的替代、素材授權紀錄 ===============
