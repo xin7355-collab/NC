@@ -228,7 +228,7 @@ padding:8px 16px calc(env(safe-area-inset-bottom) + 28px);transform:translateY(1
 .blk:first-child{border-top:0}
 .blk .ic{flex:0 0 40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:calc(22px*var(--fz));background:linear-gradient(135deg,rgba(34,228,255,.16),rgba(182,255,60,.08))}
 .blk .m{flex:1;min-width:0}.blk .s{font-size:calc(12px*var(--fz));color:var(--mute);line-height:1.55;margin-top:2px}
-.no{opacity:.75}.no .ic{background:rgba(255,93,108,.12);filter:grayscale(.4)}
+.no .ic,.no b{opacity:.75}.no .ic{background:rgba(255,93,108,.12);filter:grayscale(.4)}
 .tm{display:grid;place-items:center;margin:6px 0}
 .tm svg{width:210px;height:210px}
 .beat{animation:beat var(--bt,.333s) ease-out infinite}
@@ -1323,8 +1323,7 @@ tgt:{kcal:Math.round(c.target),p:Math.round(c.prot),cb:Math.round(c.carb),f:Math
 na:lv('sbp')||lv('dbp')||kid?2000:2400,sug:Math.round(c.target*(lowC?.05:.1)/4),water:c.water==null?null:(c.water+(lv('ua')&&!kid?500:0))/1000}};
 }
 
-/* ================= 健身教練：依身體限制、體檢、目標排每週課表 =================
-依據：WHO／ACSM／國健署：每週 150–300 分鐘中等強度有氧、肌力 2 天以上、65 歲以上平衡訓練 3 天。
+/* ================= 健身教練：依身體限制、體檢、目標排每週課表（依據見 PLAN.md 第 3 節） =================
 EX.bad＝有這些狀況就不排（並在「暫不建議」說明原因）；t：c 有氧、s 肌力、f 柔軟、b 平衡 */
 const LIM=[['knee','膝蓋不適／退化'],['back','下背痛'],['shoulder','肩膀不適'],['ankle','腳踝／足底筋膜'],['heart','心臟病史'],['asthma','氣喘'],['osteo','骨質疏鬆'],['preg','懷孕中']];
 const EX={
@@ -1547,15 +1546,17 @@ if(medHas(m,'hypo'))w('🍬','吃會造成低血糖的降血糖藥或打胰島�
 if(CK.has('stroke'))w('🧠','中風病史：中等強度與平衡訓練','高強度前先問神經內科或心臟內科；平衡不好時不要單獨爬高、走濕滑地面');
 if(!F.has('heart')&&(lv('cac')||lv('img_cac')||CK.has('cac')))w('❤️','冠狀動脈有鈣化：中等強度最好','快走、腳踏車、游泳對血管最有幫助；要做高強度（HIIT、比賽、重訓衝重量）前先問心臟科，必要時做運動心電圖；胸悶、胸痛立刻停');
 if(F.has('heart'))w('❤️','心臟：先讓心臟科評估','醫師同意前只做中低強度；胸悶、胸痛、心悸立刻停');
+const ab=iv('abi');if(!stop&&ab>0&&ab<=.9)w('🚶',`ABI ${ab}：腳的動脈有阻塞，練「間歇行走」`,(ab<.5?'ABI 低於 0.5、阻塞較嚴重：先給心臟血管外科評估，醫師同意再練':'走到小腿中度痠痛就停，休息到不痛再走；每次累計 30–45 分鐘、每週 3 次以上、至少 12 週，能走的距離會越來越長。先給心臟血管外科評估')+'；休息時腳也痛、傷口不癒合、腳冰冷變色，要儘快就醫');
 if(F.has('knee'))w('🦵','膝蓋：不排跑步、超慢跑、跳躍、爬山爬樓梯、球類','改游泳（自由式／仰式）、水中走路、腳踏車；運動後膝蓋腫痛超過 2 小時代表太多，下次減量');
 if(F.has('ankle')&&!CK.has('ledd'))w('🦶','腳踝／足底：避免跑跳','選腳踏車、游泳；穿有足弓支撐的鞋');
 if(F.has('back'))w('🔙','下背：不做仰臥起坐、彎腰提重物','加強鳥狗式、臀橋，練核心穩定');
 if(F.has('shoulder'))w('💪','肩膀：避免過頭推舉、蝶式','游泳改仰式或踢水板');
-if(F.has('osteo'))w('🦴','骨鬆：避免衝擊、扭轉、彎腰駝背的動作','快走、肌力、平衡訓練最能保骨本、防跌倒');
+if(F.has('osteo'))w('🦴','骨鬆：避免衝擊、扭轉、彎腰駝背的動作','快走、肌力、平衡訓練最能保骨本、防跌倒');else if(!stop&&(lv('dxaz')||lv('dxa')&&a>=50))w('🦴','骨密度偏低：多做負重和平衡訓練','快走、爬樓梯這類腳踩地、撐體重的運動，加上肌力訓練每週 2 次以上、平衡訓練（例如單腳站）每週 2 次以上：減緩骨質流失、防跌倒');
 if(F.has('asthma'))w('🌬️','氣喘：隨身帶急救吸入劑','熱身 10 分鐘以上；冷天、空汙時改室內');
+const fr=all.find(i=>i.k==='fev1fvc');if(fr)w('🫁',`肺功能 FEV1/FVC ${fr.val}%（呼氣受阻）：運動時用噘嘴呼吸`,'鼻子吸氣 2 秒，嘴唇噘起像吹口哨、慢慢吐氣 4 秒（吐比吸長一倍）；走路、爬樓梯、覺得喘的時候都用。強度以有點喘、還能說短句為準，喘到說不出話就停下來噘嘴呼吸。先給胸腔內科評估，可以問醫師要不要做肺部復健');
 if(F.has('preg'))w('🤰','孕期：先問產檢醫師','16 週後避免仰躺、碰撞、憋氣用力');if(pw<12)w('🤱',`產後第 ${Math.floor(pw)+1} 週`,pw<6?'產後檢查（約 6 週）前以散步、凱格爾（骨盆底肌）、腹式呼吸為主；剖腹產照醫師指示':'跑跳、HIIT 等 12 週後再開始；肚子中線隆起、漏尿或下墜感先給物理治療師評估');
 if(F.has('obese'))w('⚖️','BMI ≥30：先低衝擊','水中運動、腳踏車最保護膝蓋；體重降下來再加跑步');
-if(!stop&&(lv('sbp')||lv('dbp')||CK.has('htn')))w('🩺',`血壓 ${sbp||'—'}/${dbp||'—'}${CK.has('htn')?'（高血壓病史）':''}：有氧運動可降 5–8 mmHg`,'重訓用力時吐氣、不憋氣，避免頭低腳高；有吃血壓藥的人用「說話測試」判斷強度');
+if(!stop&&(lv('sbp')||lv('dbp')||CK.has('htn'))){w('🩺',`血壓 ${sbp||'—'}/${dbp||'—'}${CK.has('htn')?'（高血壓病史）':''}：有氧運動可降 5–8 mmHg`,'重訓用力時吐氣、不憋氣，避免頭低腳高；有吃血壓藥的人用「說話測試」判斷強度');if(!F.has('bp2')&&!F.has('heart')&&!F.has('preg')){const kn=F.has('knee');w('🧱',`血壓偏高：加做${kn?'握力':'靠牆蹲'}（等長訓練）`,(kn?'用約 3 成力握緊捲起的毛巾或軟球，左右手輪流':'背貼牆往下滑，停在做完 2 分鐘會吃力、但撐得住的高度（大腿不用到水平）')+'：每次 2 分鐘、中間休息 2 分鐘，共 4 次，每週 3 次；全程正常呼吸、不憋氣。血壓 160/100 以上先不要做，頭暈、胸悶就停')}}
 if(sugar)w('🩸','血糖偏高：飯後散步最有效','飯後 30 分鐘內走 10–15 分鐘；有吃降血糖藥的人運動前後量血糖、隨身帶糖果');
 if(lv('ua')||CK.has('gout'))w('💧','尿酸偏高／痛風：運動中每 15–20 分鐘喝水','避免劇烈到脫水；痛風發作時休息、冰敷');
 if(c.mode.kidney)w('🫘','腎功能異常：不做極高強度','也不要吃高蛋白補充品');
@@ -1568,8 +1569,7 @@ return{c,fp,F,days,aer,aerT,strT,nS,cardio,str,bal,no,zone,hrMax,hrRest,hrSrc,mv
 }
 
 /* ================= 病史：醫師診斷過、體檢看不到的疾病（例如蹠筋膜纖維瘤症、CT 看到冠狀動脈鈣化） =================
-使用者點選就好（年份、狀況、備註可不填）。App 依病史：調整運動課表（lim）、飲食模式（diet）、LDL 目標（ldl）、今年健檢建議（fu）、健康評語，
-看診摘要圖附中英文病名與 ICD-10-CM 代碼給醫師看。內容依常見臨床指引整理，不是診斷；「已痊癒」只記錄、不影響建議 */
+App 依病史：調整運動課表（lim）、飲食模式（diet）、LDL 目標（ldl）、今年健檢建議（fu）、健康評語。內容依常見臨床指引整理，不是診斷；「已痊癒」只記錄、不影響建議 */
 const CONDG=[['cv','心臟血管'],['meta','代謝內分泌'],['gi','肝膽腸胃腎'],['msk','骨骼肌肉'],['resp','呼吸睡眠'],['ent','耳鼻喉眼'],['dental','牙齒口腔'],['neuro','神經情緒'],['skin','皮膚'],['other','其他']];
 const COND_ST=[['tx','治療中'],['fu','追蹤中'],['done','已痊癒（只記錄）']];
 const COND=[
@@ -3365,8 +3365,7 @@ $$('[data-aiopen]').forEach(a=>a.onclick=()=>{copyText(txt(),'已複製，到 AI
 $('#ai-copy').onclick=()=>copyText(txt(),'已複製，可以貼到任何 AI');upd()}
 
 /* ================= 自我檢測：在家就能做的篩檢 → 結果、要做什麼、掛哪一科、可以請醫師安排的檢查，並能整理給 AI =================
-正式量表：BE FAST（中風警訊口訣）、AD8（極早期失智篩檢）、STOP-Bang（睡眠呼吸中止）、PHQ-9／GAD-7（憂鬱／焦慮）、SARC-F＋椅子起立 5 次（AWGS 2019 肌少症）；
-「心臟」「頭暈」不是正式量表，是依臨床警訊整理的分流問題。只存答案，結果每次重算（規則修正後舊紀錄跟著更新）；資料只存在手機 */
+量表清單見 PLAN.md；「心臟」「頭暈」不是正式量表，是依臨床警訊整理的分流問題。只存答案，結果每次重算（規則修正後舊紀錄跟著更新）；資料只存在手機 */
 const YN=[['沒有',0],['有',1]],FREQ=[['完全沒有',0],['有幾天',1],['一半以上的天數',2],['幾乎每天',3]],AD8O=[['是，有改變',1],['沒有改變',0],['不知道',0]],ICO=[['答對',0],['答錯或答不出來',1]],SARO=t=>[['沒有困難',0],['有點困難',1],[t||'很困難或做不到',2]];
 const SLV=[['低風險','var(--lime)','低風險'],['注意','var(--amber)','注意'],['建議門診評估','#ff8a5c','門診'],['儘快就醫','var(--red)','儘快'],['立即打 119 或掛急診','var(--red)','立即']];
 let SELFR=S.get('self',{}); // {成員 id: [{id,k,t:'YYYY-MM-DD',a:[每題答案：選項序號或數字，沒答 null]}]}
@@ -6242,9 +6241,7 @@ $('#genMissing').onclick=()=>{AUTO=!AUTO;S.set('autoimg',AUTO);autoPause=0;autoF
 if(AUTO){toast(GAS?'開始自動補圖，約 10 秒一張':'開始自動補圖：社群算力一張約 1–10 分鐘，開著 App 就會慢慢補完');autoNext()}else toast('已停止自動補圖（排隊中的這張會做完）')};
 
 /* ---- 版本自動更新：GitHub Pages 的網頁會被快取約 10 分鐘，加入主畫面的 App 可能一直停在舊版 ----
-回到前景時（最多每分鐘一次）抓線上 index.html 比對 APP_VER；不同就重新載入。
-用 cache:'reload'：繞過快取抓新版，並把新版寫回快取，重新載入時才不會又拿到舊檔。
-正在填表、開著視窗或還在生圖時不打斷，改顯示「有新版本」按鈕。資料都在手機裡，重新載入不會遺失。 */
+流程見 PLAN.md 第 1 節。用 cache:'reload'：繞過快取抓新版，並把新版寫回快取，重新載入時才不會又拿到舊檔。 */
 let verAt=0,newVer=false;
 function applyUpdate(){if(!newVer)return;const a=document.activeElement;
 if(!$('#sheet').classList.contains('on')&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))&&!busy&&!queue.length)location.reload();else $('#updBar').hidden=false}

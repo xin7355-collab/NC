@@ -3431,6 +3431,39 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
     await page.close();
   }
 
+  // =============== 6zzz. 依體檢結果給運動建議（2026-12-20 使用者同意）：ABI ≤0.90 → 間歇行走、FEV1/FVC <70% → 噘嘴呼吸、骨密度偏低 → 負重和平衡、血壓偏高（<160/100）→ 靠牆蹲（膝蓋不適改握力）；血壓太高、懷孕不給等長訓練 ===============
+  {
+    const L = (id, it) => [{ id: 'l' + id, t: '2026-09-14', hospital: '測試醫院', items: Object.fromEntries(Object.entries(it).map(([k, v]) => [k, { v }])), extra: [] }];
+    const M = (id, birth, sex, x = {}) => ({ id, name: '成員' + id, sex, birth, h: 165, w: 62, act: '1.375', goal: 'keep', ...x }), kn = { lim: ['knee'], lvl: 'mid', days: 3, min: 30 };
+    const D = { pa: [M('pa', '1965-05-01', 'm'), { abi: 0.82, sbp: 116, dbp: 74 }], pb: [M('pb', '1965-05-01', 'm'), { abi: 0.45, sbp: 116, dbp: 74 }], pc: [M('pc', '1965-05-01', 'm'), { abi: 1.45, sbp: 116, dbp: 74 }],
+      lu: [M('lu', '1965-05-01', 'm'), { fev1: 2.1, fvc: 3.3 }], ln: [M('ln', '1965-05-01', 'm'), { fev1: 2.8, fvc: 3.4 }],
+      b1: [M('b1', '1965-05-01', 'f'), { dxa: -1.6 }], b2: [M('b2', '1965-05-01', 'f'), { dxa: -2.8 }], b3: [M('b3', '1986-05-01', 'f'), { dxa: -1.5 }], b4: [M('b4', '1986-05-01', 'f'), { dxa: -1.5, dxaz: -2.3 }],
+      h1: [M('h1', '1970-05-01', 'm'), { sbp: 138, dbp: 88 }], h2: [M('h2', '1970-05-01', 'm'), { sbp: 165, dbp: 95 }], h3: [M('h3', '1965-05-01', 'm'), { sbp: 185, dbp: 112, abi: 0.8, dxa: -1.6 }],
+      h4: [M('h4', '1970-05-01', 'm', { fit: kn }), { sbp: 138, dbp: 88 }], h5: [M('h5', '1992-05-01', 'f', { fit: { ...kn, lim: ['preg'] } }), { sbp: 134, dbp: 86 }], h6: [M('h6', '1970-05-01', 'm', { cond: { items: [{ k: 'htn' }] } }), null],
+      ui: [M('ui', '1965-05-01', 'm'), { abi: 0.82, fev1: 2.1, fvc: 3.3, dxa: -1.6, sbp: 138, dbp: 88 }] };
+    page = await newPage({ members: Object.values(D).map(x => x[0]), active: 'ui', labs: Object.fromEntries(Object.entries(D).filter(([, x]) => x[1]).map(([id, x]) => [id, L(id, x[1])])) });
+    const T = await page.evaluate(() => Object.fromEntries(MEM.map(m => [m.id, fitPlan(m).W.map(x => x.t + '｜' + x.d)])));
+    const has = (id, re) => (T[id] || []).some(x => re.test(x)), get = (id, re) => (T[id] || []).find(x => re.test(x)) || '';
+    check('ABI ≤ 0.90 → 間歇行走（走到小腿中度痠痛就停、休息到不痛再走，每次 30–45 分鐘、每週 3 次以上、至少 12 週，先給心臟血管外科評估）；ABI < 0.5 改成先評估、醫師同意再練；ABI > 1.4（鈣化、不準）不給',
+      /間歇行走/.test(get('pa', /ABI 0\.82/)) && /30–45 分鐘/.test(get('pa', /ABI/)) && /12 週/.test(get('pa', /ABI/)) && /心臟血管外科/.test(get('pa', /ABI/)) && /醫師同意再練/.test(get('pb', /ABI 0\.45/)) && !/30–45/.test(get('pb', /ABI/)) && !has('pc', /間歇行走/), JSON.stringify([get('pa', /ABI/), get('pb', /ABI/), has('pc', /間歇行走/)]));
+    check('FEV1/FVC < 70%（App 用實測值算）→ 噘嘴呼吸（鼻子吸 2 秒、噘嘴吐 4 秒，喘到說不出話就停，胸腔內科評估）；≥ 70% 不給',
+      /FEV1\/FVC 64%/.test(get('lu', /噘嘴呼吸/)) && /吸氣 2 秒/.test(get('lu', /噘嘴/)) && /胸腔內科/.test(get('lu', /噘嘴/)) && !has('ln', /噘嘴/), JSON.stringify([get('lu', /噘嘴/), has('ln', /噘嘴/)]));
+    check('骨密度偏低（50 歲以上 T 值 < −1，或 Z 值 ≤ −2.0）→ 負重和平衡訓練；骨鬆（T ≤ −2.5）只出現原本的骨鬆提醒、不重複；50 歲以下只有 T 值不給（T 值不能診斷）',
+      /負重/.test(get('b1', /骨密度偏低/)) && /平衡/.test(get('b1', /骨密度偏低/)) && has('b2', /^骨鬆/) && !has('b2', /骨密度偏低/) && !has('b3', /骨密度偏低/) && has('b4', /骨密度偏低/), JSON.stringify([get('b1', /骨/), (T.b2 || []).filter(x => /骨/.test(x)).length, has('b3', /骨密度偏低/), has('b4', /骨密度偏低/)]));
+    check('血壓偏高但 < 160/100 → 靠牆蹲等長訓練（每次 2 分鐘、休息 2 分鐘、共 4 次、每週 3 次、正常呼吸不憋氣）；膝蓋不適改握力；≥160/100、懷孕不給；只有高血壓病史（沒有數值）也給、附上「160/100 以上先不要做」',
+      /靠牆蹲/.test(get('h1', /等長訓練/)) && /每次 2 分鐘/.test(get('h1', /等長/)) && /共 4 次/.test(get('h1', /等長/)) && /每週 3 次/.test(get('h1', /等長/)) && /不憋氣/.test(get('h1', /等長/)) && !has('h2', /等長訓練/) && /握力/.test(get('h4', /等長訓練/)) && !/靠牆蹲/.test(get('h4', /等長訓練/)) && !has('h5', /等長訓練/) && /160\/100 以上先不要做/.test(get('h6', /等長訓練/)),
+      JSON.stringify([get('h1', /等長/), has('h2', /等長/), get('h4', /等長/), has('h5', /等長/), get('h6', /等長/)]));
+    check('血壓 ≥180/110（先就醫、只散步）：不出現間歇行走、骨密度偏低、等長訓練的建議', has('h3', /^血壓 185\/112 太高/) && !has('h3', /間歇行走|骨密度偏低|等長訓練/), JSON.stringify(T.h3));
+    await page.evaluate(() => go('fit', 'tips')); await page.waitForTimeout(250);
+    const U = await page.evaluate(() => { const tp = document.querySelector('#fitBody [data-sub="tips"]'), rec = [...document.querySelectorAll('#fitBody [data-gosub="tips"] b')].map(b => b.textContent).join(); return { tx: tp?.textContent || '', vis: !!tp && !tp.hidden, n: tp ? tp.querySelectorAll('.card:first-child .do').length : 0, rec, ovf: document.documentElement.scrollWidth > innerWidth + 1 } });
+    const NO = await page.evaluate(() => { document.getAnimations().forEach(a => a.finish()); const L = c => { const v = c.match(/[\d.]+/g).map(Number).slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4 }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2] };
+      return [...document.querySelectorAll('#fitBody [data-sub="tips"] .blk.no .s')].map(el => { let op = 1; for (let a = el; a; a = a.parentElement) op *= +getComputedStyle(a).opacity; const fg = getComputedStyle(el).color.match(/[\d.]+/g).map(Number), bg = [18, 21, 30], mix = fg.slice(0, 3).map((c, i) => c * op + bg[i] * (1 - op)), l1 = L(`rgb(${mix})`), l2 = L(`rgb(${bg})`); return +((Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05)).toFixed(2) }) });
+    check('「暫不建議」的原因文字在卡片上對比 ≥ 4.5（整列半透明曾讓原因只剩 4.0）', NO.length > 0 && NO.every(c => c >= 4.5), JSON.stringify(NO));
+    check('注意事項頁真的顯示四種建議（間歇行走、噘嘴呼吸、骨密度偏低、靠牆蹲），今天頁「教練提醒」的則數跟著算，手機寬度沒有橫向捲動',
+      U.vis && ['間歇行走', '噘嘴呼吸', '骨密度偏低', '靠牆蹲'].every(k => U.tx.includes(k)) && U.rec.includes(`教練提醒 ${U.n} 則`) && U.n >= 6 && !U.ovf, JSON.stringify({ ...U, tx: U.tx.slice(0, 160) }));
+    await page.close();
+  }
+
   // =============== 7. 版本自動更新（本機 http 伺服器模擬 GitHub Pages） ===============
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   check("index.html 恰好有一個 const APP_VER='dev'（部署時換成 commit 編號）", html.split("const APP_VER='dev'").length === 2);
