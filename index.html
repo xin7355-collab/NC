@@ -80,7 +80,7 @@ label{display:block;font-size:calc(12px*var(--fz));color:var(--mute);margin:10px
 input,select{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px;font-size:calc(16px*var(--fz));outline:none;-webkit-appearance:none;appearance:none}
 input[type=date],input[type=datetime-local]{min-height:46px}
 select{background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
-input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
+input:focus,select:focus,textarea:focus{border-color:var(--cyan)}::placeholder{color:var(--mute);opacity:1}
 select option,select optgroup{background-color:#0f1930;color:#e8f0ff}select option:checked{background-color:#1d3f66;color:#fff}select option:disabled{color:#6b7896}
 input.bad,select.bad{border-color:var(--red)!important;background-color:rgba(255,93,108,.08)}
 textarea{width:100%;min-height:110px;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:10px;font:16px/1.45 ui-monospace,Menlo,monospace;outline:none;resize:vertical}
@@ -1018,6 +1018,8 @@ if(/±|trace|微量|弱陽/.test(s))return Q||1;
 const d=s.match(/(\d)\+/);let n=d?+d[1]:(s.match(/\+/g)||[]).length;
 if(!n&&/陽|pos|reactive/.test(s))n=1;
 return n?(Q||Math.min(3,n)):0}
+// 懷孕期間的報告 β-HCG 不判異常（只限女性，男性偏高要查睪丸腫瘤）：勾懷孕中＝300 天內；生產日期＝產前 300 天到產後 6 週
+const pgWin=(m,t)=>{if(m?.sex!=='f'||!t)return false;const f=fitOf(m),d=ymd(new Date());return f.lim.includes('preg')&&t<=d&&dayDiff(d,t)<300||!!f.post&&t>addDays(f.post,-300)&&t<=addDays(f.post,42)};
 function labEval(rec,m){
 const sex=m.sex,out=[];
 for(const[k,it]of Object.entries(rec.items||{})){
@@ -1032,6 +1034,7 @@ if(H){const h1=it.hi!=null?it.hi:H[0],h2=Math.max(H[1],h1),h3=Math.max(H[2],h2);
 if(!lv&&L){const l1=it.lo!=null?it.lo:L[0],l2=Math.min(L[1],l1),l3=Math.min(L[2],l2);lv=v<l3?3:v<l2?2:v<l1?1:0;if(lv)dir='lo';if(lv===1&&l1>0&&(l1-v)/l1<.05)bl=Math.round((l1-v)/l1*1000)/10}
 if(!lv){let fd=flagDir(it.flag);if(fd&&it.lo!=null&&v<it.lo)fd='lo';else if(fd&&it.hi!=null&&v>it.hi)fd='hi';if(fd){lv=1;dir=fd}} // 「*」「異常」沒有方向：看數值在參考範圍哪一邊
 if(lv&&dir==='lo'&&x.lowOk&&!CRIT[k])lv=0; // 偏低沒有臨床意義（三酸甘油酯、LDL、肝指數）
+if(k==='bhcg'&&pgWin(m,rec.t))lv=0;
 if(k==='dxa'&&lv){const ax=/^\d{4}-\d{2}-\d{2}$/.test(String(m.birth||''))&&rec.t?(new Date(rec.t)-new Date(m.birth))/31557600000:ageOf(m); // 50 歲以下（男性、停經前女性）看 Z 值，不用 T 值診斷骨質缺乏
 if(ax<50){if(num(rec.items?.dxaz?.v)!=null)lv=0;else if(v<=-2){lv=Math.max(lv,2);om='未滿 50 歲看 Z 值（和同年齡比）；這個年紀 T 值和 Z 值很接近，T 值 ≤ -2.0 很可能低於同齡預期：請骨科或新陳代謝科找原因（藥物、內分泌、營養）'}else{lv=1;om='50 歲以下要看 Z 值（和同年齡比），T 值不能用來診斷骨質缺乏：報告有 Z 值的話補上；沒有就問醫師'}}}
 const C=CRIT[k];if(C&&((C[0]!=null&&v<=C[0])||(C[1]!=null&&v>=C[1]))){lv=3;crit=true;dir=C[0]!=null&&v<=C[0]?'lo':'hi';bl=null}
@@ -1086,10 +1089,10 @@ const XG=[['imp','InBody 原始阻抗（機器計算用，不需判讀）',/阻�
 ['urine','尿液',/尿|上皮|結晶|細菌|膿|圓柱/],['blood','血液與生化',/血|球|蛋白|酶|鐵|鈣|膽|mpv|pdw|rdw|a\/g/i],['other','其他',/[\s\S]/]];
 const xgOf=n=>XG.find(g=>g[2].test(String(n)))[0];
 const ABN_TXT=/異常|雜音|腫大|結節|陽性|疑似|不整|肥大|病變|鈣化|積水|狹窄|增厚|囊腫|瘜肉|息肉|側彎|腫塊|發炎|肌瘤|腫瘤|結石|異位/,
-// 否定寫法：「無異常」「未見明顯結節」「無心律不整」（否定詞後 4 字內）、「心雜音(-)」「雜音：無」「淋巴腺腫大(Lymphadenopathy)：無」；「無法排除」「建議追蹤」一律算異常
+// 否定寫法：「無異常」「未見明顯結節」（否定詞後 4 字內）、「雜音(-)」「雜音：無」；「無法排除」「建議追蹤」一律算異常
 NEG_ABN=new RegExp('(無|未見|未發現|沒有|未)[^，,。；;、\\s]{0,4}?('+ABN_TXT.source+')|('+ABN_TXT.source+')(\\s*[(（][^)）]{0,40}[)）])?\\s*[:：]?\\s*(\\(-\\)|（-）|\\(neg\\)|無|陰性|negative|none)','gi'),
 txtAbn=t=>{t=String(t);return /無法排除|不能排除|待排除|建議追蹤|請追蹤/.test(t)||ABN_TXT.test(t.replace(NEG_ABN,''))},
-// 否定答案：「無(Negative)」「(-)」「陰性 -」「正常」「Not detected」；名稱是問題（淋巴腺腫大、心臟擴大）、答案否定＝沒有這個問題，名稱不能拿來當發現
+// 否定答案（無、(-)、陰性、正常、Not detected）：名稱是問題（淋巴腺腫大）時＝沒有這個問題，名稱不能當發現
 NEG_ANS=/^(無|沒有|否|未見|未發現|無異常|未見異常|無明顯異常|正常|陰性|negative|neg|normal|none|nil|no|absent|not (seen|found|detected)|wnl|within normal limits?|n\/?a|[-－—]|\(-\)|（-）)$/i,
 negAns=v=>{const s=String(v??'').trim();if(NEG_ANS.test(s))return true;const p=s.split(/\s*[()（）\/／,，、]\s*/).filter(Boolean);return p.length>0&&p.every(x=>NEG_ANS.test(x))};
 // 左右分開列的項目（聽力）：兩側都異常 → 雙側
@@ -1162,7 +1165,7 @@ const prevTag=p=>!p?'':p.lv===0?'<span class="rv" style="color:#ff8a5c">🆕 新
 const NORMAL_NOTE='數值在參考範圍內，不等於沒有疾病：健檢只驗了部分項目，也只代表抽血那一天。有不舒服請直接就醫，並照建議定期檢查。';
 // 哪個方向是「變差」：+1 越高越差、-1 越低越差、0 不判斷
 const BADQ={fmi:1,sfa:1,bia_fat:1,bia_fm:1,bia_whr:1,smi:-1,ffm:-1,lbm:-1,ffmi:-1,bia_smm:-1,bia_score:-1,phase:-1};
-function badDir(k,m,v){if(BADQ[k]!=null)return BADQ[k];if(k==='wt'||k==='bmi'){const b=calc(m).bmi;return b>=24?1:b<18.5?-1:0}
+function badDir(k,m,v,t){if(k==='bhcg'&&pgWin(m,t))return 0;if(BADQ[k]!=null)return BADQ[k];if(k==='wt'||k==='bmi'){const b=calc(m).bmi;return b>=24?1:b<18.5?-1:0}
 const x=LABK[k];if(!x||x.t)return 0;const H=thr(x,'H',m.sex),L=thr(x,'L',m.sex);if(H&&!L)return 1;if(L&&!H)return -1;return H&&L?(v>(H[0]+L[0])/2?1:-1):0}
 const VD={worse:['變差','var(--red)'],trend:['變差趨勢','var(--amber)'],stay:['持續異常','#ff8a5c'],std:['標準不同','var(--cyan)'],better:['變好','var(--lime)'],imp:['進步','var(--lime)'],chg:['有變化','var(--mute)'],flat:['持平','var(--mute)']};
 const TMK=new Set(['afp','cea','ca199','ca125','ca153','ca724','cyfra','nse','scc','psa','fpsa','bhcg']); // 腫瘤標記
@@ -1170,7 +1173,7 @@ const VDKEY=['worse','trend','stay','std','better','imp','chg'],BIGCHG={wt:.03,b
 function cmpRow(o,rs,m){const ix=o.vals.map((v,i)=>v==null?-1:i).filter(i=>i>=0),f=ix[0],l=ix[ix.length-1];
 const s0=String(o.vals[f]),s1=String(o.vals[l]),v0=num(s0),v1=num(s1),numeric=v0!=null&&v1!=null&&!/[一-龥]/.test(s0+s1);
 const x=LABK[o.k],neg=!!x?.neg,d=numeric?v1-v0:null,rel=!numeric?null:neg?d:v0?d/Math.abs(v0):null,big=neg?.3:BIGCHG[o.k]||.1,tiny=neg?.15:.05;
-const l0=o.lvs[f],l1=o.lvs[l],bad=o.bad??badDir(o.k,m,v1),tw=rel==null||!bad?0:Math.sign(rel)*bad;
+const l0=o.lvs[f],l1=o.lvs[l],bad=o.bad??badDir(o.k,m,v1,rs[l]?.t),tw=rel==null||!bad?0:Math.sign(rel)*bad;
 const ha=(rs[f].hospital||'').trim(),hb=(rs[l].hospital||'').trim(),rf=o.refs[f]||'',rl=o.refs[l]||'',refDiff=rf!==rl,diffHosp=!!(ha&&hb&&ha!==hb);
 const H=x&&!x.t?thr(x,'H',m.sex):null,L=x&&!x.t?thr(x,'L',m.sex):null,near=(H&&bad>0&&v1>=H[0]*.9)||(L&&bad<0&&v1<=L[0]*1.1);
 const pct=d==null?'':neg?`${d>0?'+':''}${r2(d)}`:`${Math.round(Math.abs(rel||0)*100)}%`,refT=rf||rl?`（${rf||'App 標準'} → ${rl||'App 標準'}）`:'';
@@ -1326,25 +1329,25 @@ EX.bad＝有這些狀況就不排（並在「暫不建議」說明原因）；t�
 const LIM=[['knee','膝蓋不適／退化'],['back','下背痛'],['shoulder','肩膀不適'],['ankle','腳踝／足底筋膜'],['heart','心臟病史'],['asthma','氣喘'],['osteo','骨質疏鬆'],['preg','懷孕中']];
 const EX={
 walk:{n:'快走',e:'🚶',t:'c',met:4.3,how:'步伐加大、手臂擺動，微喘但還能說完整句子',bad:[]},
-slowjog:{n:'超慢跑',e:'🏃',t:'c',met:5,how:'步幅 10–20 cm、前腳掌著地、每分鐘 180 步，速度和走路差不多；可用下方節拍器',bad:['knee','ankle','preg']},
-run:{n:'跑步',e:'🏃‍♂️',t:'c',met:8.5,how:'先跑走交替（跑 2 分、走 1 分），穿避震跑鞋',bad:['knee','ankle','back','osteo','heart','preg','obese','bp2','new']},
+slowjog:{n:'超慢跑',e:'🏃',t:'c',met:5,how:'步幅 10–20 cm、前腳掌著地、每分鐘 180 步，速度和走路差不多；可用下方節拍器',bad:['knee','ankle','preg','post']},
+run:{n:'跑步',e:'🏃‍♂️',t:'c',met:8.5,how:'先跑走交替（跑 2 分、走 1 分），穿避震跑鞋',bad:['knee','ankle','back','osteo','heart','preg','post','obese','bp2','new']},
 swim:{n:'游泳',e:'🏊',t:'c',met:6,how:'蛙式踢腿傷膝蓋內側，膝蓋不好改自由式、仰式或扶浮板踢水',bad:['shoulder']},
 aqua:{n:'水中走路',e:'🌊',t:'c',met:4.5,how:'水深到胸口大步走＋擺臂，浮力減輕關節 50–80% 負擔',bad:[]},
 bike:{n:'騎腳踏車／飛輪',e:'🚴',t:'c',met:6,how:'座椅調到踩最低點時膝蓋微彎，阻力輕、每分鐘 70–90 轉',bad:[]},
 hike:{n:'爬山／爬樓梯',e:'⛰️',t:'c',met:7,how:'下坡最傷膝，用登山杖、放慢速度',bad:['knee','ankle','heart','obese','bp2']},
-ball:{n:'球類（羽球、桌球）',e:'🏸',t:'c',met:6,how:'急停轉向多，熱身要足',bad:['knee','ankle','back','osteo','preg','obese']},
-hiit:{n:'間歇訓練 HIIT',e:'⚡',t:'c',met:8,how:'20 秒衝刺＋40 秒休息 × 8–10 組',bad:['knee','ankle','back','osteo','heart','cvr','preg','obese','bp2','old','new']},
+ball:{n:'球類（羽球、桌球）',e:'🏸',t:'c',met:6,how:'急停轉向多，熱身要足',bad:['knee','ankle','back','osteo','preg','post','obese']},
+hiit:{n:'間歇訓練 HIIT',e:'⚡',t:'c',met:8,how:'20 秒衝刺＋40 秒休息 × 8–10 組',bad:['knee','ankle','back','osteo','heart','cvr','preg','post','obese','bp2','old','new']},
 gym:{n:'重訓（器械）',e:'🏋️',t:'s',met:5,how:'用力時吐氣、不憋氣；器械比自由重量安全',bad:[]},
 home:{n:'居家肌力',e:'🤸',t:'s',met:3.8,how:'徒手或彈力帶，動作見下方',bad:[]},
 yoga:{n:'瑜伽／伸展',e:'🧘',t:'f',met:2.5,how:'每個伸展停 20–30 秒、不彈震',bad:[]},
 taichi:{n:'太極拳',e:'☯️',t:'b',met:3,how:'重心轉移練平衡，膝蓋不超過腳尖、不蹲太低',bad:[]}};
-const WHYNOT={knee:'膝蓋不適',ankle:'腳踝／足底不適',back:'下背痛',shoulder:'肩膀不適',osteo:'骨質疏鬆（怕衝擊、跌倒）',heart:'心臟病史（先讓醫師評估）',preg:'懷孕中',obese:'BMI ≥30，先用低衝擊保護關節',bp2:'血壓 ≥160/100，先暫停高強度',cvr:'冠狀動脈鈣化或中風病史（高強度前先讓醫師評估）',old:'65 歲以上，先練肌力與平衡',new:'新手，先打好有氧基礎'};
+const WHYNOT={knee:'膝蓋不適',ankle:'腳踝／足底不適',back:'下背痛',shoulder:'肩膀不適',osteo:'骨質疏鬆（怕衝擊、跌倒）',heart:'心臟病史（先讓醫師評估）',preg:'懷孕中',obese:'BMI ≥30，先用低衝擊保護關節',bp2:'血壓 ≥160/100，先暫停高強度',cvr:'冠狀動脈鈣化或中風病史（高強度前先讓醫師評估）',old:'65 歲以上，先練肌力與平衡',new:'新手，先打好有氧基礎',post:'產後 12 週內'};
 // pt＝動作模式：sq 蹲（膝）、hg 髖（臀橋）、pu 推、pl 拉、co 核心、sl 單腳、hp 髖側穩定、ca 小腿、ba 平衡（fitPlan 每個模式先挑一個）
 const MOVES=[
 {n:'椅子深蹲',ax:'chairsq',pt:'sq',d:'坐下、站起，膝蓋對準腳尖',r:12,bad:['knee']},{n:'坐姿抬腿',ax:'sitext',pt:'sq',d:'坐椅子把小腿伸直停 5 秒（護膝的大腿訓練）',r:12,bad:[]},
 {n:'臀橋',ax:'bridge',pt:'hg',d:'躺姿抬臀、停 2 秒',r:15,bad:['preg']},{n:'弓箭步',ax:'lunge',pt:'sl',d:'前後腳下蹲，每腳',r:10,bad:['knee','ankle','osteo']},
 {n:'牆壁伏地挺身',ax:'wallpush',pt:'pu',d:'手扶牆、身體一直線',r:12,bad:['shoulder']},{n:'彈力帶划船',ax:'row',pt:'pl',d:'坐姿拉向肚臍、夾背',r:15,bad:[]},
-{n:'鳥狗式',ax:'birddog',pt:'co',d:'四足跪姿伸對側手腳、停 3 秒，每邊（護腰核心）',r:10,bad:[]},{n:'棒式',ax:'plank',pt:'co',d:'前臂撐地、身體一直線，不憋氣',r:30,u:'秒',bad:['shoulder','bp2','preg','heart']},
+{n:'鳥狗式',ax:'birddog',pt:'co',d:'四足跪姿伸對側手腳、停 3 秒，每邊（護腰核心）',r:10,bad:[]},{n:'棒式',ax:'plank',pt:'co',d:'前臂撐地、身體一直線，不憋氣',r:30,u:'秒',bad:['shoulder','bp2','preg','post','heart']},
 {n:'側躺抬腿',ax:'sideleg',pt:'hp',d:'練臀中肌、穩定膝蓋，每邊',r:15,bad:[]},{n:'扶牆墊腳尖',ax:'heelraise',pt:'ca',d:'練小腿與平衡',r:15,bad:['ankle']},
 {n:'單腳站',ax:'balance',pt:'ba',d:'扶椅單腳站，每腳（防跌倒）',r:30,u:'秒',bad:[]}];
 /* ===== 動作動畫：側面小人（關鍵姿勢＋內插）；角度 0＝朝下、90＝朝前、180＝朝上、-90＝朝後；g：近側腳固定在地上（1 腳踝、2 腳尖） ===== */
@@ -1377,7 +1380,7 @@ towelst:{n:'坐姿毛巾拉足底',pr:['mat'],tw:1,r:3,hold:30,f:[[{h:[40,106],t
 towelcurl:{n:'腳趾抓毛巾',pr:['chair','mat'],r:10,f:[[SIT,700],[{...SIT,ft:[68,90]},700]],cue:['坐著，毛巾平放在腳下','用腳趾把毛巾抓起、放下','練足弓的小肌肉'],bad:['腳跟離地']},
 ballroll:{n:'腳底滾球',pr:['chair','ball'],r:10,f:[[{...SIT,sh:[-12,0]},1000],[{...SIT,sh:[18,0]},1000]],cue:['坐著，腳底踩網球或冰水瓶','從腳跟滾到腳尖，力道適中','每次 1–2 分鐘'],bad:['壓到很痛']},
 heelraise:{n:'墊腳尖',pr:['chairR'],r:15,f:[[{g:2,gx:72,ua:[50,50],fa:[60,60]},900],[{g:2,gx:72,ft:[38,38],ua:[58,58],fa:[68,68]},1000],[{g:2,gx:72,ft:[38,38],ua:[58,58],fa:[68,68]},600]],cue:['手輕扶椅背','慢慢墊腳尖到最高，停 1 秒','慢慢放下（放下比抬起慢）'],bad:['身體往前倒','放太快']},
-heeldrop:{n:'台階離心墊腳（跟腱）',pr:['step','wall:78'],r:15,f:[[{g:2,gx:52,gy:100,ft:[45,45],ua:[95,95],fa:[95,95]},800],[{g:2,gx:52,gy:100,ft:[125,45],ua:[100,100],fa:[100,100]},3000]],cue:['前腳掌站在台階邊緣、扶牆','用痛的那腳慢慢把腳跟往下放到低於台階（數 3 秒）','用好腳回到上面，重複'],bad:['放太快','膝蓋彎太多']},
+heeldrop:{n:'台階離心墊腳（跟腱）',pr:['step','wall:78'],r:15,f:[[{g:2,gx:52,gy:100,ft:[45,45],ua:[95,95],fa:[95,95]},800],[{g:2,gx:52,gy:100,ft:[125,45],ua:[100,100],fa:[100,100]},3000]],cue:['前腳掌站在台階邊緣、扶牆','用痛的那腳慢慢把腳跟往下放（數 3 秒）：痛在跟腱中段可以低於台階；痛在腳跟骨後面（止點型）改在平地做，腳跟只放到地面','用好腳回到上面，重複'],bad:['放太快','膝蓋彎太多','止點型還降到台階以下']},
 ankle:{n:'腳踝繞圈（寫字母）',pr:['chair'],r:10,f:[[{...SIT,sh:[55,0],ft:[150,90]},900],[{...SIT,sh:[55,0],ft:[95,90]},900]],cue:['坐著把腳抬離地','用腳尖在空中寫 A 到 Z 或繞圈','只動腳踝，小腿不動'],bad:['整條腿跟著甩']},
 balance:{n:'單腳站',pr:['chairR'],r:3,hold:30,f:[[{g:1,gx:68,ua:[52,-5],fa:[62,-3]},800],[{g:1,gx:68,th:[0,50],sh:[0,-35],ua:[52,-5],fa:[62,-3]},800],[{g:1,gx:68,t:182,th:[0,50],sh:[0,-35],ua:[52,-5],fa:[62,-3]},30000]],cue:['手輕扶椅背','抬起一腳，站穩 30 秒','進步後放手、閉眼（旁邊要有人）'],bad:['身體歪向一邊','憋氣']},
 wallpush:{n:'牆壁伏地挺身',pr:['wall:106'],r:12,f:[[{g:1,gx:52,t:155,th:[-25,-25],sh:[-25,-25],ua:[90,90],fa:[90,90]},900],[{g:1,gx:52,t:145,th:[-35,-35],sh:[-35,-35],ua:[125,125],fa:[65,65]},1300]],cue:['手扶牆與肩同寬','身體保持一直線，慢慢靠近牆','推回來時吐氣'],bad:['屁股翹起或腰塌','聳肩']},
@@ -1403,7 +1406,7 @@ const PAIN=[['😀 不痛（0–2 分）','很好：照這個量做，之後可�
 const VO={get on(){return S.get('voice',true)!==false},say(t){if(!this.on||this.hush||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=.92;speechSynthesis.speak(u)}catch(e){}}};   // 跟著做的語音報數（iPhone 內建語音、不上傳；可關閉；播示範影片時 hush 暫停）
 const EFF=[['💪 還能再做 2 下以上',2],['🙂 剛好做完',1],['😓 做不完',0]],PN=[['knee','膝蓋'],['back','腰背'],['shoulder','肩膀'],['ankle','腳踝／腳底'],['chest','胸悶／頭暈']];
 const mvHist=(m,a)=>exlogOf(m).flatMap(r=>(r.mv||[]).filter(x=>x.a===a));
-// 下次目標（雙重漸進＋痛感把關，看使用者的回答）：連 2 次同樣次數都不痛、還能再做 2 下以上 → 肌力動作加 2 下、復健動作加 1 下（上限 20／15）；上次有點痛或做不完 → 少一階；
+// 下次目標（雙重漸進＋痛感把關）：連 2 次同次數不痛、還能多做 2 下 → 肌力 +2、復健 +1（上限 20／15）；有點痛或做不完 → 少一階；
 // 很痛或手腳麻 → 先停；長停留的動作（棒式、單腳站）不自動加。只加次數、不加負重
 function mvNext(m,a,base){const X=ANX[a]||{},[l,q]=mvHist(m,a),st=MOVES.some(x=>x.ax===a)?2:1,cap=st>1?20:15;if(!l)return{r:base,why:''};
 const cur=X.hold>=10?base:l.r,lo=Math.max(1,Math.round(base/2));
@@ -1415,17 +1418,17 @@ return{r:cur,why:'照上次的量'}}
 function mvSave(m,o){const d=ymd(new Date()),str=MOVES.some(x=>x.ax===o.a),k=str?'home':'other',L=EXLOG[m.id]=EXLOG[m.id]||[];
 let r=L.find(x=>x.d===d&&x.k===k&&x.mv);if(!r){r={id:uid(),d,k,min:1,int:str?'mod':'easy',note:str?'跟著做':'復健動作',mv:[]};L.push(r)}
 r.mv=[...r.mv.filter(x=>x.a!==o.a),o];r.min=Math.max(1,Math.round(r.mv.reduce((t,x)=>{const X=ANX[x.a],c=X?X.f.reduce((a,f)=>a+f[1],0)/1000:4;const n=x.s??x.S;return t+n*x.r*c+Math.max(0,n-1)*30},0)/60));r.kcal=exKcal(r,calc(m).w);return S.set('exlog',EXLOG)}
-// 停練後回歸：之前規律（停之前 4 週有 ≥3 天有紀錄）、停了 ≥7 天 → 7–14 天先回到 8 成、15 天以上 6 成（肌力少 1 組）；回來後持續 1 週（停 15 天以上 2 週），漏掉的不用補
+// 停練後回歸（之前規律、停 ≥7 天）：7–14 天先回到 8 成、15 天以上 6 成（肌力少 1 組），持續 1–2 週；細節見 PLAN.md
 function brkOf(m){const td=ymd(new Date()),ds=[...new Set(exlogOf(m).map(r=>r.d).filter(d=>d<=td))].sort().reverse();if(!ds.length)return null;
 const reg=e=>ds.filter(d=>d<=e&&dayDiff(e,d)<28).length>=3,g=dayDiff(td,ds[0]);if(g>=7&&reg(ds[0]))return{gap:g,f:g>=15?.6:.8,back:''};
 for(let i=0;i+1<ds.length&&dayDiff(td,ds[i])<14;i++){const gap=dayDiff(ds[i],ds[i+1]);if(gap>=7&&dayDiff(td,ds[i])<(gap>=15?14:7)&&reg(ds[i+1]))return{gap,f:gap>=15?.6:.8,back:ds[i]}}return null}
 const rehabMine=m=>{const ck=condKeys(m),lim=fitOf(m).lim;return REHAB.filter(([k])=>k.startsWith('L:')?lim.includes(k.slice(2)):ck.has(k))};
 // ↓ 3D 真人示範在 moveHTML 最上面
-// 3D 真人示範（第二階段：男女人物模型；動作動畫、肌肉標示之後加入）。按「載入 3D」才下載 3d/ 模組與模型（不在開 App 時下載），離開運動頁就釋放 GPU 記憶體
+// 3D 真人示範：按「載入 3D」才下載 3d/ 模組與模型，離開運動頁就釋放 GPU 記憶體
 var H3D={v:null,sex:'',busy:0};
 // 人物（亞洲臉孔，3d/manifest.js）與風格（3d/viewer.js 的 STYLES）：選了記在這支手機
 const H3M=[['male','男・短髮'],['male2','男・中長髮'],['female','女・馬尾'],['female2','女・短髮']],H3S=[['real','寫實'],['anime','動漫'],['line','線稿'],['clay','黏土']];
-// 示範影片（video/videos.js 按了才載入；App 只存 11 碼影片代碼，網址自己組）；舊版動畫（火柴人、3D）預設隱藏，設定 → 運動示範可以加回來（影片照樣在）
+// 示範影片（video/videos.js 按了才載入；只存 11 碼影片代碼）；舊版動畫預設隱藏，設定 → 運動示範可以加回來
 const oldDemo=()=>!!S.get('oldDemo',false),vidL=()=>{const v=obj(S.get('vid',null)).videos;return Array.isArray(v)?v.filter(x=>x&&typeof x==='object'):[]},vidGo=(f,...a)=>import('./video/videos.js?v='+encodeURIComponent(APP_VER)).then(V=>V[f](...a),()=>toast(navigator.onLine?'影片功能載入失敗：請再試一次':'目前沒有網路：影片功能要連網載入一次，之後沒網路也能打開清單'));
 document.addEventListener('click',e=>{const t=e.target.closest('[data-vid],[data-olddemo]');if(!t)return;if(t.dataset.vid)return vidGo(t.dataset.vid==='set'?'manage':'list',me());const on=!oldDemo();S.set('oldDemo',on);t.classList.toggle('on',on);t.setAttribute('aria-pressed',on);if(!on)h3dDispose();renderFit()});
 const h3dLow=()=>!!S.get('low3d',false),h3dSty=()=>S.get('h3dStyle','real'),h3dWho=m=>{const k=H3D.sex||S.get('h3dModel','');return H3M.some(x=>x[0]===k)?k:m.sex==='f'?'female':'male'},h3dName=k=>(H3M.find(x=>x[0]===k)||H3M[0])[1];
@@ -1501,7 +1504,7 @@ $('#an-eff').onclick=e=>{const b=e.target.closest('[data-ev]');if(!b)return;$$('
 onSheetClose=()=>{ANR=null;VO.hush=0;clearInterval(cd);cd=null;wake(false);try{window.speechSynthesis?.cancel()}catch(e){}if(cam)cam.getTracks().forEach(t=>t.stop());cam=null}}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-anim]');if(t){e.preventDefault();openAnim(t.dataset.anim,+t.dataset.ar||0,+t.dataset.as||0)}});
 
-const fitOf=m=>{const f=obj(m.fit);return{lim:Array.isArray(f.lim)?f.lim.filter(k=>LIM.some(z=>z[0]===k)):[],lvl:['new','mid','pro'].includes(f.lvl)?f.lvl:'new',days:Math.min(6,Math.max(2,+f.days||3)),min:[20,30,45,60].includes(+f.min)?+f.min:30,like:Array.isArray(f.like)?f.like.filter(k=>EX[k]):[],time:/^\d{2}:\d{2}$/.test(f.time)?f.time:'07:00'}};
+const fitOf=m=>{const f=obj(m.fit);return{lim:Array.isArray(f.lim)?f.lim.filter(k=>LIM.some(z=>z[0]===k)):[],lvl:['new','mid','pro'].includes(f.lvl)?f.lvl:'new',days:Math.min(6,Math.max(2,+f.days||3)),min:[20,30,45,60].includes(+f.min)?+f.min:30,like:Array.isArray(f.like)?f.like.filter(k=>EX[k]):[],time:/^\d{2}:\d{2}$/.test(f.time)?f.time:'07:00',post:m.sex==='f'&&/^\d{4}-\d{2}-\d{2}$/.test(f.post)&&f.post<=ymd(new Date())?f.post:''}};
 const DOW='一二三四五六日';
 function fitPlan(m){
 const c=calc(m),a=c.a,fp=fitOf(m),{scale,lab,s,l}=issuesOf(m),all=[...lab,...scale],lv=k=>all.reduce((x,i)=>i.k===k?Math.max(x,i.lv):x,0),iv=k=>num(l?.items?.[k]?.v);
@@ -1509,7 +1512,7 @@ const sbp=iv('sbp'),dbp=iv('dbp'),CL=condLims(m),CK=condKeys(m),F=new Set([...fp
 if(lv('cac')||lv('img_cac'))F.add('cvr'); // 冠狀動脈鈣化：高強度前先讓心臟科評估
 if(wr?.afib||num(wr?.rhr)>100)F.add('heart'); // 手錶提示心律不整、靜止心率 >100：先讓心臟科評估
 if(lv('dxa')>=2)F.add('osteo');if(lv('ekg')>=2||lv('ntprobnp')>=2)F.add('heart');if(c.bmi>=30)F.add('obese');
-if(sbp>=160||dbp>=100)F.add('bp2');if(a>=65&&fp.lvl!=='pro')F.add('old');if(fp.lvl==='new')F.add('new');
+if(sbp>=160||dbp>=100)F.add('bp2');if(a>=65&&fp.lvl!=='pro')F.add('old');if(fp.lvl==='new')F.add('new');const pw=fp.post?dayDiff(ymd(new Date()),fp.post)/7:99;if(pw<12)F.add('post');
 const stop=sbp>=180||dbp>=110,sugar=['glu','hba1c','pcg','homa','ins'].some(lv)||CK.has('dm')||CK.has('predm'),ok=k=>!EX[k].bad.some(x=>F.has(x));
 const no=Object.entries(EX).filter(([k,e])=>!ok(k)&&(fp.like.includes(k)||['run','slowjog','hike','ball','hiit'].includes(k))).map(([k,e])=>({k,e,why:e.bad.filter(x=>F.has(x)).map(x=>CL.why[x]&&!fp.lim.includes(x)?`${CL.why[x]}（病史）`:WHYNOT[x])}));
 const def=F.has('knee')||F.has('obese')||F.has('ankle')?['aqua','swim','bike','walk']:fp.lvl==='pro'?['run','bike','swim','hiit','walk']:fp.lvl==='mid'?['slowjog','walk','bike','swim','run']:['walk','slowjog','bike','swim'];
@@ -1531,7 +1534,7 @@ rest.forEach(x=>{x.b.push({k:'walk',min:per,note:sugar?'分成三餐飯後各走
 days.forEach(x=>x.kcal=Math.round(x.b.reduce((t,y)=>t+metK(EX[y.k].met,c.w,y.min),0)));
 const hrMax=Math.round(208-.7*a),hrRest=num(wr?.rhr)||num(s?.hr)||iv('pulse')||null,hrSrc=num(wr?.rhr)?'手錶 7 天平均':num(s?.hr)?'體脂機':iv('pulse')?'體檢':'',lo=fp.lvl==='pro'&&!F.has('heart')&&!F.has('bp2')?.6:.5,hi=F.has('heart')||F.has('cvr')||F.has('bp2')||F.has('old')||fp.lvl==='new'?.65:.75;
 const zone=hrRest?[Math.round(hrRest+(hrMax-hrRest)*lo),Math.round(hrRest+(hrMax-hrRest)*hi)]:[Math.round(hrMax*(lo+.1)),Math.round(hrMax*(hi+.1))];
-// 肌力動作：蹲、推、拉、髖、核心、單腳每個模式先挑一個能做的（涵蓋主要肌群，長者也有背肌和核心），再用還沒挑到的模式補滿 6 個；65 歲以上單腳站（防跌倒）放最前面
+// 肌力動作：蹲、推、拉、髖、核心、單腳各挑一個能做的，再補滿 6 個；65 歲以上單腳站放最前面
 const okM=MOVES.filter(x=>!x.bad.some(y=>F.has(y))),pkM=a>=65?okM.filter(x=>x.pt==='ba'):[];for(const p of['sq','pu','pl','hg','co','sl']){const x=okM.find(z=>z.pt===p);if(x&&pkM.length<6)pkM.push(x)}
 for(const any of[0,1])for(const x of okM)if(pkM.length<6&&!pkM.includes(x)&&(any||!pkM.some(z=>z.pt===x.pt)))pkM.push(x);
 const bk=brkOf(m),mv=pkM.sort((x,y)=>(a>=65&&y.pt==='ba')-(a>=65&&x.pt==='ba')||MOVES.indexOf(x)-MOVES.indexOf(y)),sets=Math.max(1,(fp.lvl==='new'?2:3)-(bk&&bk.f<=.6?1:0));
@@ -1550,7 +1553,7 @@ if(F.has('back'))w('🔙','下背：不做仰臥起坐、彎腰提重物','加�
 if(F.has('shoulder'))w('💪','肩膀：避免過頭推舉、蝶式','游泳改仰式或踢水板');
 if(F.has('osteo'))w('🦴','骨鬆：避免衝擊、扭轉、彎腰駝背的動作','快走、肌力、平衡訓練最能保骨本、防跌倒');
 if(F.has('asthma'))w('🌬️','氣喘：隨身帶急救吸入劑','熱身 10 分鐘以上；冷天、空汙時改室內');
-if(F.has('preg'))w('🤰','孕期：先問產檢醫師','16 週後避免仰躺、碰撞、憋氣用力');
+if(F.has('preg'))w('🤰','孕期：先問產檢醫師','16 週後避免仰躺、碰撞、憋氣用力');if(pw<12)w('🤱',`產後第 ${Math.floor(pw)+1} 週`,pw<6?'產後檢查（約 6 週）前以散步、凱格爾（骨盆底肌）、腹式呼吸為主；剖腹產照醫師指示':'跑跳、HIIT 等 12 週後再開始；肚子中線隆起、漏尿或下墜感先給物理治療師評估');
 if(F.has('obese'))w('⚖️','BMI ≥30：先低衝擊','水中運動、腳踏車最保護膝蓋；體重降下來再加跑步');
 if(!stop&&(lv('sbp')||lv('dbp')||CK.has('htn')))w('🩺',`血壓 ${sbp||'—'}/${dbp||'—'}${CK.has('htn')?'（高血壓病史）':''}：有氧運動可降 5–8 mmHg`,'重訓用力時吐氣、不憋氣，避免頭低腳高；有吃血壓藥的人用「說話測試」判斷強度');
 if(sugar)w('🩸','血糖偏高：飯後散步最有效','飯後 30 分鐘內走 10–15 分鐘；有吃降血糖藥的人運動前後量血糖、隨身帶糖果');
@@ -1879,7 +1882,7 @@ red:['突然紅、腫、發熱，或發燒（可能是感染性滑囊炎）→ �
 q:['我是哪一個滑囊發炎？泡腳、熱敷要多久、多熱？','小腿要怎麼放鬆和伸展？可以按摩嗎？','什麼情況才需要照 X 光或超音波？','快走、騎腳踏車可以照常做嗎？'],
 doc:'保守治療為主（減少負重與壓迫、後跟緩衝、小腿伸展、溫熱敷，必要時 NSAIDs）；無外傷且理學檢查無特殊發現時不需常規影像，有外傷、表現不典型或保守治療約 6 週無效再考慮 X 光／超音波；紅、腫、熱合併發燒須排除感染性滑囊炎。',
 fw:['🦶','滑囊炎：先放鬆小腿','溫水泡腳到小腿 10–15 分鐘後做小腿伸展；有氧改騎腳踏車、游泳，避免跑跳與久站']},
-{k:'achilles',g:'msk',n:'阿基里斯腱炎（跟腱炎）',en:'Achilles tendinopathy',icd:'M76.6',tip:'腳跟後方痛：離心提踵復健、避免跑跳',lim:['ankle'],
+{k:'achilles',g:'msk',n:'阿基里斯腱炎（跟腱炎）',en:'Achilles tendinopathy',icd:'M76.6',tip:'腳跟後方痛：離心提踵復健（痛在腳跟骨上的止點型在平地做）、避免跑跳',lim:['ankle'],
 w:['腳跟後方、跟腱的位置痛，早上起床或運動剛開始最痛','復健最有證據的是「離心提踵」，通常要持續 12 週','吃 quinolone 類抗生素（例如 Levofloxacin）時跟腱痛要馬上告訴醫師（會增加斷裂風險）'],
 good:['騎腳踏車、游泳','離心提踵：站在階梯邊、雙腳踮起後，患側慢慢放下，3 組 × 15 下、每天 2 回（痛度不超過 5 分，最好有物理治療師指導）','小腿伸展'],
 bad:['跑跳、爬坡、突然增加運動量','赤腳或穿很平、沒有後跟支撐的鞋'],
@@ -1960,7 +1963,7 @@ const condActive=m=>condOf(m).items.filter(c=>c.st!=='done');
 const condKeys=m=>new Set(condActive(m).map(c=>c.k).filter(Boolean));
 const condHas=(m,...ks)=>{const s=condKeys(m);return ks.some(k=>s.has(k))};
 const condNames=(m,ks)=>condActive(m).filter(c=>!ks||ks.includes(c.k)).map(c=>c.name);
-// 依病史的 LDL 目標：每個病史各自比對、取最嚴重的等級（同級取目標最低）：冠心病 ≥70 異常；缺血性中風 70–99 注意、≥100 異常；糖尿病、慢性腎臟病 ≥100 注意；冠狀動脈鈣化 ≥70 提醒和心臟科討論
+// 依病史的 LDL 目標：每個病史各自比對、取最嚴重的等級（同級取目標最低）；門檻見 PLAN.md
 function ldlTgt(m,v){let b=null;for(const c of condActive(m))for(const[t,lv]of c.T?.ldl?.tiers||[])if(v>=t&&(!b||lv>b.lv||(lv===b.lv&&t<b.t)))b={t,lv,c};
 if(!b)return null;const L=b.c.T.ldl,goal=L.tiers[0][0];
 return{...b,msg:L.txt||`你有${b.c.name}：LDL 目標 <${goal} mg/dL（${L.src}），目前未達標，請和醫師討論飲食與是否調整用藥`,short:L.txt?'有冠狀動脈鈣化，LDL 目標應比一般人嚴格':`依病史（${b.c.name}）目標 <${goal}`}}
@@ -2112,10 +2115,7 @@ const fhText=m=>{const f=fhOf(m),n=(a,ks)=>ks.map(k=>(a.find(x=>x[0]===k)||[,k])
 return[...f.rel.map(relText),...n(FH_CA,f.raw.ca.filter(k=>!have.has(k))),...n(FH_CHR,f.raw.chr.filter(k=>!have.has(k)))].join('、')};
 
 /* ================= 今年健檢建議 =================
-依據：①最新一份體檢的異常 ②與一年前比較的趨勢 ③國健署公費篩檢資格（2025–2026 新制）④一等親家族史與生活習慣 ⑤報告沒驗到的基本項目
-公費資格：成人預防保健 30–39 歲每 5 年、40–64 每 3 年、65+（原住民 55+）每年；B/C 肝 民國 75 年前出生或 45–79 歲（原住民 40+）終身一次；
-大腸癌 45–74（一等親大腸癌 40–44）每 2 年；胃癌幽門桿菌 45–74 終身一次（2026 起）；乳癌 40–74 每 2 年；子宮頸抹片 25–29 每 3 年、30+ 每年；
-HPV 35／45／65 歲；口腔癌 30+ 吸菸或嚼檳榔（原住民 18+ 嚼檳榔）每 2 年；肺癌 LDCT 一等親肺癌（男 45、女 40 起）或 50–74 歲 ≥20 包年且戒菸未滿 15 年，每 2 年 */
+依據：①最新一份體檢的異常 ②與一年前比較的趨勢 ③國健署公費篩檢資格（2025–2026 新制，資格表見 PLAN.md）④一等親家族史與生活習慣 ⑤報告沒驗到的基本項目 */
 const PRT=['','優先','今年','可考慮'];
 // 費用標籤寫清楚：「健保」是健保給付（誰付錢），不是健保 App
 const chT=c=>String(c||'').replace(/健保/g,'健保給付').replace(/公費/g,'公費免費');
@@ -2187,7 +2187,7 @@ if(d.k==='mets'&&d.lv>=2)add(S[0],1,'代謝症候群：家醫科或新陳代謝�
 
 // ② 與一年前比較：還沒異常但一路往壞的方向走
 if(L&&P){const tr=[];
-for(const[k,it]of Object.entries(L.items||{})){const x=LABK[k];if(!x||x.t)continue;const v2=num(it.v),v1=num(P.items?.[k]?.v);if(v1==null||v2==null||!v1)continue;
+for(const[k,it]of Object.entries(L.items||{})){const x=LABK[k];if(!x||x.t||k==='bhcg'&&pgWin(m,L.t))continue;const v2=num(it.v),v1=num(P.items?.[k]?.v);if(v1==null||v2==null||!v1)continue;
 const H=thr(x,'H',m.sex),Lo=thr(x,'L',m.sex),now=lvOf(k),past=labEval({items:{[k]:P.items[k]}},m).reduce((s,i)=>Math.max(s,i.lv),0),c=(v2-v1)/Math.abs(v1),nm=x.s||x.n;
 if(now>past)tr.push([now+2,`${nm}：${fmt(v1)} → ${fmt(v2)}`,`從「${LVT[past]}」變成「${LVT[now]}」`]);
 else if(!now&&H&&c>=.08&&v2>=H[0]*.9)tr.push([1,`${nm}：${fmt(v1)} → ${fmt(v2)}`,`還在正常範圍，但上升 ${Math.round(c*100)}%，接近注意門檻 ${H[0]}`]);
@@ -2240,7 +2240,7 @@ if(fh.ca.includes('liver')&&a>=40&&!lvOf('us_liver'))add(S[3],3,'腹部超音波
 if(fh.ca.includes('stomach')){if(!has('hp')&&a<45)add(S[3],2,'幽門桿菌檢測','胃癌家族史，45 歲前可自費檢測','自費','今年');if(a>=40&&!lvOf('gastro'))add(S[3],3,'胃鏡（與醫師討論）','胃癌家族史','自費／健保','與醫師討論')}
 if(fh.ca.includes('npc')&&a>=30&&!hasL('ebv'))add(S[3],2,'EB 病毒抗體＋耳鼻喉科檢查（鼻咽癌）','鼻咽癌家族史','自費','每 1–2 年');
 if(lungFH&&!fem&&a>=40&&a<45)add(S[3],3,'低劑量胸部 CT（自費）','肺癌家族史，男性 45 歲才有公費','自費','與醫師討論');
-// 做過 LDCT、結果陰性（Lung-RADS 1、2），又不符合公費資格：報告常寫「每年追蹤」，但一般風險的人每年自費做的好處還不確定 → 寫出上次日期與到期日，請和醫師討論
+// 做過 LDCT、陰性（Lung-RADS 1、2）又不符合公費：一般風險每年自費的好處還不確定 → 寫上次日期與到期日，請和醫師討論
 {const lr=labs.find(r=>r.items?.ldct?.v),o=lr&&optFind(LABK.ldct,lr.items.ldct.v),elig=(lungFH&&a>=(fem?40:45)&&a<=74)||(a>=50&&a<=74&&heavy);
 if(o&&o[1]===0&&!elig){const due=addDays(lr.t,365);add(S[3],3,'低劑量胸部 CT（自費，和醫師討論）',`上次 ${lr.t}：${o[0]}；報告建議 12 個月後再做。你沒有肺癌家族史、也不是重度吸菸者，不符合公費；一般風險的人每年自費做的好處還不確定（每次有少量輻射、可能有偽陽性要追蹤）`,'自費',due<=todayS()?`${due} 起（已到期）`:`${due} 起`)}}
 if(fh.ca.includes('thyroid'))add(S[3],3,'甲狀腺超音波（與醫師討論）','甲狀腺癌家族史','自費','與醫師討論');
@@ -2294,10 +2294,10 @@ if(sagNeg&&!lvOf('hbsag')){const neg=sab!=null&&!qLv(sab)&&!(num(sab)>=10);
 if(sab==null)add(S[6],3,'B 肝表面抗體 Anti-HBs','B 肝沒帶原，確認還有沒有保護力','自費','一次');
 else if(neg&&!vaxDone(m,'hbv'))add(S[5],2,'B 型肝炎疫苗','沒帶原、也沒有保護抗體','自費','3 劑（0、1、6 個月）')}
 const hav=labs.map(r=>vOf(r)('antihav')).find(v=>v!=null);
-// 麻疹、德國麻疹、水痘：陰性或 Equivocal（不確定）＝保護力不足。三種都是活性疫苗：運動狀況勾了懷孕、或 300 天內的報告 β-HCG ≥25 → 可能懷孕，等生產後再打
+// 麻疹、德國麻疹、水痘：陰性或 Equivocal＝保護力不足；活性疫苗：勾了懷孕或 300 天內 β-HCG ≥25（生產日期前後的孕期報告不算）→ 可能懷孕，生產後再打
 {const it=k=>labs.map(r=>r.items?.[k]).find(x=>x&&x.v!=null&&x.v!==''),imm=x=>{if(!x)return null;const s=String(x.v).trim();if(/equivocal|borderline|gray|灰色|臨界|不確定|弱陽/i.test(s)||/陰|neg|non-?reactive|未檢出/i.test(s))return 'no';if(/陽|pos|reactive|免疫/i.test(s))return 'yes';
 const v=num(s),c=String(x.ref||'').match(/[>≥]\s*=?\s*(\d+(?:\.\d+)?)/);return v!=null&&c?(v>=+c[1]?'yes':'no'):null};
-const hc=labs.find(r=>num(r.items?.bhcg?.v)!=null),pg=fitOf(m).lim.includes('preg')||(fem&&hc&&num(hc.items.bhcg.v)>=25&&dayDiff(hc.t,ymd(new Date()))<300),live=pg?'可能懷孕（運動狀況勾了懷孕，或最近報告 β-HCG 偏高）：活性疫苗懷孕中不能打，生產後再打':'活性疫苗：懷孕中不能打，打完 1 個月內避免懷孕';
+const hc=labs.find(r=>num(r.items?.bhcg?.v)!=null),pg=fitOf(m).lim.includes('preg')||(fem&&hc&&num(hc.items.bhcg.v)>=25&&dayDiff(hc.t,ymd(new Date()))<300&&!pgWin(m,hc.t)),live=pg?'可能懷孕（運動狀況勾了懷孕，或最近報告 β-HCG 偏高）：活性疫苗懷孕中不能打，生產後再打':'活性疫苗：懷孕中不能打，打完 1 個月內避免懷孕';
 const ms=imm(it('measles')),rb=imm(it('rubella')),vz=imm(it('varicella'));
 if((ms==='no'||rb==='no')&&!vaxDone(m,'mmr'))add(S[5],pg?3:2,'MMR 疫苗（麻疹、腮腺炎、德國麻疹）',`${[ms==='no'?'麻疹':'',rb==='no'?'德國麻疹':''].filter(Boolean).join('、')}抗體陰性或不確定（Equivocal）＝保護力不足。${live}`,'自費',pg?'生產後':'1–2 劑（間隔 4 週）');
 if(vz==='no'&&!vaxDone(m,'var'))add(S[5],pg?3:2,'水痘疫苗',`水痘抗體陰性或不確定＝沒有保護力，成人得水痘容易併發肺炎。${live}`,'自費',pg?'生產後':'2 劑（間隔 4–8 週）')}
@@ -2881,8 +2881,8 @@ $('#xl-save').onclick=()=>{const d=$('#xl-d').value,mn=num($('#xl-min').value);
 if(!parseYMD(d)||d>ymd(new Date()))return toast('請選今天或以前的日期');if(!(mn>=1&&mn<=600))return toast('時間請填 1–600 分鐘');
 const r={id:uid(),d,k:st.k,min:Math.round(mn),int:st.int,note:$('#xl-note').value.trim().slice(0,30)};if(pn.size)r.pn=[...pn];r.kcal=exKcal(r,calc(m).w);
 (EXLOG[m.id]=EXLOG[m.id]||[]).push(r);if(!S.set('exlog',EXLOG))return;closeSheet();renderAll();toast(`已記錄：${EX[r.k]?.n||r.note||'其他運動'} ${r.min} 分鐘`)}}
-// 運動加進飲食熱量：TDEE 已經用「活動量」算進一部分運動（輕度≈每天 15 分、中度≈30 分、高度≈50 分、極高≈70 分快走），只補回超過的部分；
-// TDEE 用手錶校正時，手錶的 7 天平均已含平常的運動 → 已算進的改成：那 7 天運動紀錄的每日平均淨消耗、手錶每日運動分鐘（×3.3 MET）取大者，兩個都沒有才用活動量設定；
+// 運動加進飲食熱量：TDEE 的活動量已含一部分運動（輕度≈每天快走 15 分、中度 30、高度 50、極高 70），只補超過的；
+// TDEE 用手錶校正時，7 天平均已含平常的運動 → 已算進的＝那 7 天運動紀錄每日平均淨消耗、手錶運動分鐘（×3.3 MET）取大者，都沒有才用活動量；
 // 只算淨消耗（扣掉本來就會燒的基礎代謝 1 MET）；運動估算常偏高 → 減脂補一半、維持補 75%、增肌全補
 const ACT_MIN={'1.2':0,'1.375':15,'1.55':30,'1.725':50,'1.9':70};
 function exBonus(m,d){const c=calc(m),L=exlogOf(m).filter(r=>r.d===d);if(!L.length)return{min:0,gross:0,net:0,base:0,extra:0,add:0,eat:0,L};
@@ -2893,7 +2893,7 @@ base=Math.round(base);const net=Math.round(L.reduce((t,r)=>t+net1(r),0)),extra=M
 return{min:L.reduce((t,r)=>t+r.min,0),gross:L.reduce((t,r)=>t+(r.kcal||0),0),net,base,extra,eat,src:wt?'watch':'act',add:Math.min(800,Math.round(extra*eat/10)*10),L}}
 const exBonusTxt=(b,c)=>b.add?`今天記錄運動 ${b.min} 分鐘，淨消耗約 ${b.net} kcal；扣掉${b.src==='watch'?'手錶平均已算進':'活動量已算進'}的 ${b.base} kcal，今天可多吃約 <b>${b.add} kcal</b>${c.goal==='cut'?'（減脂只補回一半，熱量缺口才會在）':''}，多補的以全穀、地瓜等碳水為主（運動後補充最有效）`
 :b.min?`今天記錄運動 ${b.min} 分鐘（淨消耗約 ${b.net} kcal），${b.src==='watch'?'跟手錶平常的運動量差不多':'還在你設定的活動量內'}、已經算在每日消耗裡，不用多吃`:'';
-// 記錄運動勾的不舒服部位：最近 30 天手動記的 5 筆（不算跟著做自動記的）裡同一部位 ≥2 次、還沒列進運動限制 → 建議一鍵加入（課表自動避開）；7 天內記過胸悶／頭暈 → 先看心臟科
+// 不舒服部位：最近 30 天手動記的 5 筆裡同一部位 ≥2 次、還沒列進限制 → 建議一鍵加入；7 天內記過胸悶／頭暈 → 先看心臟科
 function pnTip(m){const td=ymd(new Date()),L=exlogOf(m).filter(r=>!r.mv&&r.d<=td&&dayDiff(td,r.d)<=30).slice(0,5),lim=fitOf(m).lim,LN=Object.fromEntries(LIM),n=k=>L.filter(r=>r.pn?.includes(k)).length;
 return(L.some(r=>r.pn?.includes('chest')&&dayDiff(td,r.d)<=7)?'<div class="hl warn" style="margin-top:10px">🛑 最近運動時記了胸悶／頭暈：先讓心臟科評估，再做中高強度運動；胸痛、冒冷汗、呼吸困難立刻打 119。</div>':'')+
 ['knee','back','shoulder','ankle'].filter(k=>!lim.includes(k)&&n(k)>=2).map(k=>`<div class="hl" style="margin-top:10px">🩹 最近 ${n(k)} 次運動都記了「${PN.find(z=>z[0]===k)[1]}不舒服」：要把「${LN[k]}」加進運動限制嗎？課表會避開比較傷的運動。<button class="btn sm" data-addlim="${k}" style="margin-top:8px;min-height:44px">加進運動限制</button></div>`).join('')}
@@ -3019,8 +3019,8 @@ function memRows(){return MEM.map(m=>`<div class="rec"><button class="mrow" data
 
 /* ================= 底部面板 ================= */
 let onSheetClose=null;const sheetCleanup=()=>{if(onSheetClose){const f=onSheetClose;onSheetClose=null;try{f()}catch(e){}}};
-// 彈出視窗開著時，背後的畫面（頂端列、各頁、底部選單）設成 inert：Tab 不會跑到被遮住的按鈕、螢幕閱讀器只念視窗內容；關掉後焦點回到原本的按鈕。
-// 「有新版本」按鈕、提示訊息、選檔案的 input 不設：表單開著時也要能按更新、能選備份檔。不用 aria-modal（iOS 的 VoiceOver 可能因此不念視窗外的提示訊息；背後已經 inert）。
+// 彈出視窗開著時，背後（頂端列、各頁、底部選單）設成 inert：Tab 和螢幕閱讀器只在視窗內；關掉後焦點回到原本的按鈕。
+// 「有新版本」按鈕、提示訊息、選檔案的 input 不設：表單開著也要能按更新、選備份檔。不用 aria-modal（iOS VoiceOver 可能不念視窗外的提示；背後已 inert）。
 // 原本的按鈕被重畫掉了（例如存檔後清單重畫），就找同一個 id 或 data-* 的按鈕
 let sheetInert=[],sheetRet=null,sheetRetSel='',sheetLN=0;
 const retSel=el=>{if(!el||el===document.body)return'';if(el.id)return'#'+CSS.escape(el.id);const a=[...el.attributes].find(x=>x.name.startsWith('data-'));return a?`[${a.name}="${CSS.escape(a.value)}"]`:''};
@@ -3085,7 +3085,7 @@ return `<div class="tabp" id="m-fhbox" data-t="fh"><p class="note" style="margin
 <div class="grid2" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><label style="margin-top:4px">大腸鏡</label><input id="m-colono" inputmode="numeric" value="${esc(lf.colono||'')}" placeholder="西元年"></div><div><label style="margin-top:4px">胃鏡</label><input id="m-gastro" inputmode="numeric" value="${esc(lf.gastro||'')}" placeholder="西元年"></div><div><label style="margin-top:4px">肺部 CT</label><input id="m-ldct" inputmode="numeric" value="${esc(lf.ldct||'')}" placeholder="西元年"></div></div></div>`})()}
 ${(()=>{const fp=fitOf(m),chips=(id,list,on)=>`<div class="chips" id="${id}">${list.map(([k,n])=>`<button type="button" class="chip${on.includes(k)?' on':''}" data-k="${k}">${n}</button>`).join('')}</div>`,sg=(id,list)=>`<div class="seg" id="${id}">${list.map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('')}</div>`;
 return `<div class="tabp" id="m-fitbox" data-t="fit"><p class="note" style="margin-top:0">影響運動課表：身體限制會自動避開不適合的運動</p>${(()=>{const L=condLims(m);return L.lims.size?`<p class="note">🩺 依病史已自動加上：${esc(Object.entries(L.why).map(([l,ns])=>`${(LIM.find(z=>z[0]===l)||[,l==='cvr'?'暫不做高強度':l])[1]}（${ns}）`).join('、'))}</p>`:''})()}
-<label>身體限制（會自動避開不適合的運動）</label>${chips('m-lim',LIM,fp.lim)}
+<label>身體限制（會自動避開不適合的運動）</label>${chips('m-lim',LIM,fp.lim)}${m.sex==='m'||ageOf(m)>=55&&!fp.post?'':`<label for="m-post">生產日期（產後一年內填：App 依週數調整課表和影片）</label><input type="date" id="m-post" value="${fp.post}" max="${ymd(new Date())}">`}
 <label>體能程度</label>${sg('m-lvl',[['new','新手'],['mid','偶爾運動'],['pro','規律運動']])}
 <label>每週可以運動幾天</label>${sg('m-days',[2,3,4,5,6].map(d=>[d,d+' 天']))}
 <label>每次多久</label>${sg('m-min',[20,30,45,60].map(d=>[d,d+' 分']))}
@@ -3137,7 +3137,7 @@ frRead();m.fh={ca:pick('#m-fhca'),chr:pick('#m-fhchr'),early:$('#m-early').class
 m.job=$('#m-job').value;m.role=$('#m-role').value;m.earner=$('#m-earner').classList.contains('on');{const v=(id,max)=>{const x=num($(id).value);return x!=null&&x>=0&&x<=max?x:''};m.inc=v('#m-inc',1e5);m.debt=v('#m-debt',1e6)}
 m.life={smoke,betel,alc,abo:$('#m-abo').classList.contains('on'),ppd:smoke==='never'?0:Math.min(10,num($('#m-ppd').value)||0),yrs:smoke==='never'?0:Math.min(80,num($('#m-yrs').value)||0),
 quit:smoke==='former'?Math.min(80,num($('#m-quit').value)||0):0,colono:yr('#m-colono'),gastro:yr('#m-gastro'),ldct:yr('#m-ldct')};
-if(seen.has('fit')||m.fit)m.fit={lim:pick('#m-lim'),lvl,days:+days,min:+mins,like:pick('#m-like'),time:/^\d{2}:\d{2}$/.test($('#m-time').value)?$('#m-time').value:'07:00'};
+if(seen.has('fit')||m.fit){const po=$('#m-post')?.value||'',pd=/^\d{4}-\d{2}-\d{2}$/.test(po)&&po<=ymd(new Date())?po:'';m.fit={lim:pick('#m-lim').filter(k=>k!=='preg'||!pd||pd===fitOf(m).post),post:pd,lvl,days:+days,min:+mins,like:pick('#m-like'),time:/^\d{2}:\d{2}$/.test($('#m-time').value)?$('#m-time').value:'07:00'}}
 m.diet={no:pick('#m-no'),ban:pick('#m-ban')};
 {const cd=getCond();if(cd.items.length||cd.meds||cd.allergy||cd.surg)m.cond=cd;else delete m.cond}
 const vx={},on=pick('#m-vax'),y=new Date().getFullYear();for(const k of on)vx[k]=vaxDone(m,k)?+obj(m.vax)[k]:(k==='flu'||k==='covid'?season():y);m.vax=vx;
@@ -4607,12 +4607,12 @@ let INS=obj(S.get('ins',{})),CLM=obj(S.get('clm',{})); // {成員 id: [保單]}�
 const INSCAT=[['life','壽險（身故）'],['accident','意外身故／失能'],['acc_med','意外醫療'],['hosp_day','住院日額'],['hosp_real','住院醫療費用（實支實付）'],['surgery','手術'],['cancer','癌症'],['critical','重大疾病／重大傷病'],['disability','失能扶助'],['ltc','長期照顧'],['waiver','豁免保費'],['other','其他']];
 const INSCATK=Object.fromEntries(INSCAT);
 const INSMAP=[['life','壽險',['life']],['accident','意外',['accident','acc_med']],['med','醫療',['hosp_day','hosp_real','surgery']],['cancer','癌症',['cancer']],['critical','重大',['critical']],['disability','失能',['disability']],['ltc','長照',['ltc']]];
-// 狀態：減額繳清、展期定期、豁免保費＝不用再繳、保障還在（保額變小／只剩身故／保費由保險公司豁免）；停效、已解約、滿期、已終止＝不算進保障。第 3 欄是清單上的短名稱
+// 狀態：減額繳清、展期定期、豁免保費＝不用再繳、保障還在；停效、已解約、滿期、已終止＝不算保障。第 3 欄＝清單短名稱
 const POL_ST=[['active','有效'],['paidup','繳費期滿（保障還在）'],['reduced','減額繳清（不用再繳、保額變小）','減額繳清'],['extended','展期定期（不用再繳、只保身故）','展期定期'],['waived','豁免保費（不用再繳、保障還在）','豁免保費'],['lapsed','停效'],['surr','已解約'],['matured','滿期（保險期間結束）','滿期'],['ended','已終止'],['quote','候選（建議書，還沒買）']];
 const OFF_ST=['lapsed','surr','matured','ended'],NOPAY_ST=['paidup','reduced','extended','waived'],stS=v=>{const x=POL_ST.find(z=>z[0]===v);return x?x[2]||x[1]:''};
-// 這一項算不算保障：狀態是停效、解約、滿期、終止的不算；減額繳清的附約、展期定期的非身故項目沒寫狀態時也先不算（附約條款常寫「主契約辦理減額繳清或展期定期時，本附約效力終止」）
+// 這一項算不算保障：停效、解約、滿期、終止不算；減額繳清的附約、展期定期的非身故項目沒寫狀態也先不算（附約常隨主約終止）
 const itemOff=(p,c)=>OFF_ST.includes(c.st)||!c.st&&(p.status==='reduced'&&c.kind==='rider'||p.status==='extended'&&c.cat!=='life');
-// 保單健診表的寫法 → 狀態代號：「減額繳清」要比「繳清」先比；保險／契約期滿（屆滿）＝滿期，繳費期滿＝繳費期滿；括號裡的補充說明（例如「有效（附約已終止）」）不看；每一項（險種）沒寫就是 ''（同整張保單）
+// 保單健診表的寫法 → 狀態代號：「減額繳清」先比「繳清」；契約期滿＝滿期、繳費期滿＝繳費期滿；括號裡的補充不看；險種沒寫＝''（同整張）
 const stParse=(v,dflt)=>{const s0=String(v??'').trim(),s=s0.replace(/[（(][^）)]*[）)]/g,'').trim()||s0;
 return POL_ST.some(x=>x[0]===s0)?s0:!s0?dflt:/減額/.test(s)?'reduced':/展期/.test(s)?'extended':/豁免/.test(s)?'waived':/解約|退保/.test(s)?'surr':/(保險|契約|保障)(期間)?(期滿|屆滿)|滿期/.test(s)?'matured':/停效|效力停止|停止效力/.test(s)?'lapsed':/終止|失效|撤銷|撤回/.test(s)?'ended':/繳清|期滿|屆滿|繳費完/.test(s)?'paidup':/有效|正常|繳費中|生效/.test(s)?'active':dflt};
 const POL_TYPE=[['','一般'],['inv','投資型'],['grp','團體保險'],['trav','旅行平安險']];
@@ -4636,10 +4636,10 @@ const insOf=m=>Array.isArray(INS[m.id])?INS[m.id]:[];
 const clmOf=m=>Array.isArray(CLM[m.id])?CLM[m.id]:[];
 const insFind=(m,id)=>insOf(m).find(p=>p.id===id);
 const polLive=(p,d=todayS())=>['active',...NOPAY_ST].includes(p.status)&&(!p.start||p.start<=d)&&(!p.endDate||p.endDate>=d);
-// 每期保費：整張沒寫時加總各項（保單健診表常常每個險種各列保費）；已終止、已經繳完（繳費期滿、減額繳清…或繳費終期已過）的項目不算
+// 每期保費：整張沒寫時加總各項；已終止、已繳完（繳費期滿、減額繳清或繳費終期已過）的項目不算
 const polPrem=p=>{if(p.prem!=null)return p.prem;const d=todayS(),L=(p.items||[]).filter(c=>c.prem!=null&&!itemOff(p,c)&&!NOPAY_ST.includes(c.st)&&!(c.payEnd&&c.payEnd<d));return L.length?L.reduce((a,c)=>a+c.prem,0):null};
 const polAnnual=p=>{const k=(PAYF.find(x=>x[0]===p.payFreq)||[])[1],v=polPrem(p);return v!=null&&k?v*k*(p.cur?p.fx||0:1):0}; // 外幣保單：沒填匯率先不算
-// 最後一期保費的日期（年繳＝生效日＋年期−1 年；月繳＝再晚 11 個月）。沒寫年期 → 各項的繳費終期取最晚的 → 「繳到幾歲」用出生年推算（by；沒給就找保單在哪位家人底下）；躉繳 → ''
+// 最後一期保費日（年繳＝生效日＋年期−1 年，月繳再晚 11 個月）；沒寫年期 → 取各項最晚的繳費終期 →「繳到幾歲」用出生年 by 推算；躉繳 → ''
 const polOwnerBY=p=>{const z=MEM.find(z=>insOf(z).includes(p));return z?birthY(z):null};
 // 繳費終期是不是其實是保障到期日：和這一項或整張的到期日同一個月、或等於繳到 100 歲以上 → 回傳原因
 // 條款原文常用國字數字：十萬、一千二百、百分之二十五、三分之一 → 轉成阿拉伯數字再找
@@ -4654,7 +4654,7 @@ s=s.replace(new RegExp(`百分之([${CN}點]+)`,'g'),(m,a)=>{const v=cnNum(a);re
 .replace(new RegExp(`[${CN}]+(?:點[${CN}]+)?`,'g'),m=>{const v=cnNum(m);return v==null?m:String(v)});
 const out=[];for(const m of s.matchAll(/(\d+(?:\.\d+)?)(%?)/g)){const v=parseFloat(m[1]);out.push(v);if(m[2])out.push(v/100)}return out}
 const qHas=(q,n)=>n!=null&&!isNaN(n)&&qNums(q).some(v=>Math.abs(v-n)<1e-9*Math.max(1,Math.abs(n)));
-// AI 依給付表算的金額（calc）：每單位（或金額）、倍數要在原文裡找得到；保額（萬元先換成元）× 每單位 × 倍數 要等於 AI 算的，對得上才算進保障
+// AI 依給付表算的金額（calc）：每單位、倍數要在原文找得到；保額（元）× 每單位 × 倍數＝AI 算的才算進保障
 const calcChk=c=>{const x=c.calc;if(!x||!(x.amount>0))return null;const am=unitInfo(x.unit).mul||1;
 if(x.perUnit==null)return qHas(x.quote,x.amount)||qHas(x.quote,x.amount*am)?{ok:1,a:x.amount,unit:x.unit}:{err:'na'};
 if(!qHas(x.perUnitQuote||x.quote,x.perUnit))return{err:'nq'};if(x.multiplier!=null&&!qHas(x.quote,x.multiplier))return{err:'nx'};
@@ -4765,8 +4765,8 @@ return[x[2]||x[1],p.cur&&curN(p.cur)+'保單',p.start&&'生效 '+p.start,p.payFr
 const covAmt=c=>c.amt==null?'—':`${c.amt.toLocaleString()} ${c.unit||''}`.trim();
 const covAmtP=(p,c)=>{const t=covAmt(c),n=curN(p.cur);return !p.cur||c.amt==null||t.includes(n)?t:/元/.test(t)?t.replace('元',n):`${t}（${n}）`}; // 外幣保單：10 萬元 → 10 萬美元
 const polName=p=>p.product&&p.insurer&&p.product.startsWith(p.insurer)?p.product:[p.insurer,p.product].filter(Boolean).join(' ');
-// 保障加總：有效保單、還沒到期的保障；不同給付單位（每日、每次、一次給付）分開加；不是金額的（單位／計畫、倍數、豁免保費、沒寫金額）只算項數
-// 明細（「🧮 怎麼算的」用）：每個加總格子的 L＝每一項（保單、原本寫的、算成多少、怎麼換算、為什麼沒算）；回傳陣列的 X＝不算保障的項目與原因
+// 保障加總：有效保單、還沒到期的保障；不同給付單位分開加；不是金額的只算項數
+// 明細（「🧮 怎麼算的」）：每格的 L＝每一項（保單、原文、算成多少、怎麼換算、為什麼沒算）；回傳陣列的 X＝不算保障的項目與原因
 // 限女性／男性被保險人的給付（義乳重建、子宮、卵巢、攝護腺…）：AI 寫 sex，沒寫就看名稱
 const itemSex=c=>c.sex==='f'||c.sex==='m'?c.sex:/義乳|乳房重建|子宮|卵巢|女性|妊娠|分娩|懷孕/.test(c.name||'')?'f':/攝護腺|前列腺|睪丸|男性/.test(c.name||'')?'m':'';
 function covSum(m,d=todayS(),extra=[]){const R={},X=[],G1={},age=ageOf(m),xi=(p,c,why)=>X.push({cat:c.cat,pid:p.id,pol:polName(p),name:c.name,raw:covAmtP(p,c),why});
@@ -4916,8 +4916,8 @@ const GAPK=[{k:'life',t:'壽險（身故）',u:'萬',cats:['life'],pers:[''],s:'
 {k:'hosp_real',t:'實支實付醫療（每次限額）',u:'萬',cats:['hosp_real'],pers:['','time'],s:'實支實付',core:1},{k:'hosp_day',t:'住院日額（每日）',u:'元',cats:['hosp_day'],pers:['day'],s:'住院日額'},
 {k:'cancer',t:'癌症（一次金）',u:'萬',cats:['cancer'],pers:[''],s:'癌症一次金'},{k:'critical',t:'重大疾病／重大傷病（一次金）',u:'萬',cats:['critical'],pers:[''],s:'重大疾病'},
 {k:'disability',t:'失能扶助（每月）',u:'元',sfx:'/月',cats:['disability'],pers:['month','year'],conv:{year:1/12},s:'失能扶助'},{k:'ltc',t:'長期照顧（每月）',u:'元',sfx:'/月',cats:['ltc'],pers:['month','year'],conv:{year:1/12},s:'長照'}];
-// 失能扶助（每月）＝照顧費約 3 萬（外籍看護薪資、就業安定費、食宿、保險）＋主要收入者月收入的一半（收入中斷）；長照（每月）＝照顧費約 3 萬，40 歲起算（長照 2.0／3.0 只補一部分）
-// 公家保障（依身分估算，不是保單）：sip＝月支本俸／保險俸給／月投保薪資（元），siy＝投保年資。依據：軍人保險條例第 13 條、國軍團體意外保險作業實施規定（2025/6/1 起）、公保死亡給付、勞保喪葬津貼與遺屬年金、農保喪葬津貼
+// 失能扶助（每月）＝照顧費約 3 萬＋主要收入者月收入的一半；長照（每月）＝照顧費約 3 萬、40 歲起算（細節見 PLAN.md）
+// 公家保障（依身分估算，不是保單）：sip＝月支本俸／保險俸給／月投保薪資（元），siy＝投保年資；依據軍保條例 §13、國軍團體意外險（2025/6/1 起）、公保、勞保、農保
 function socBen(m){const j=m.job,p=num(m.sip)||0,y=num(m.siy)||0,o=[],note=[];
 if(j==='mil'){if(p)o.push({k:'life',v:36*p,n:'軍保死亡給付（因病或意外）',why:`月支本俸 ${money(p)} × 36 個基數；因公 42、作戰 48 個基數`});else note.push('填「月支本俸」就能把軍保死亡給付（因病或意外 36 個基數）算進壽險');
 o.push({k:'accident',v:2e6,n:'國軍團體意外保險（非因公意外死亡）',why:'2025/6/1 起：非因公意外死亡 200 萬；一般勤務因公死亡、失能 1,000 萬；特殊勤務因公 2,000 萬（在營才有，退伍就沒有）'})}
@@ -5340,7 +5340,7 @@ const{p:np,err}=polCheck(raw,m,true);if(err.length)return toast(err.join('；'))
 if(p0){Object.assign(np,{src:p0.src,t:p0.t,ver:p0.ver,chk:p0.chk,warn:p0.warn||[],hist:p0.hist||[]});if(p0.terms)np.terms=p0.terms;if(p0.review)np.review=p0.review;if(polDiff(p0,np).length)np.hist=[{t:todayS(),why:'edit',d:polSnap(p0)},...np.hist].slice(0,5)} // 核對狀態不變：改完請按「我已核對」
 const L=INS[m.id]||(INS[m.id]=[]),i=L.findIndex(z=>z.id===np.id);if(i>=0)L[i]=np;else L.push(np);S.set('ins',INS);renderIns();renderTodo();openPol(np.id);toast(w.length?'已儲存：'+w.slice(0,2).join('；'):'已儲存保單')}}
 // AI 匯入：解析 → 每張保單跑防錯檢查 → 選被保險人 → 勾選匯入（重複的、有錯的預設不勾）
-// AI 的回覆常常前後有說明（核對、審查會先寫分析再給 JSON）：從 {"type":"kinwell.…"} 開始配對到結尾的大括號（字串裡的大括號不算）；rest＝JSON 以外的文字
+// AI 回覆前後常有說明：從 {"type":"kinwell.…"} 配對到結尾大括號（字串裡的不算）；rest＝JSON 以外的文字
 function aiSplit(t){t=String(t||'');const k=t.search(/\{\s*"type"\s*:\s*"kinwell\./),a=k>=0?k:t.indexOf('{');if(a<0)return null;let d=0,q=false,x=false,b=-1;
 for(let i=a;i<t.length;i++){const c=t[i];if(q){if(x)x=false;else if(c==='\\')x=true;else if(c==='"')q=false}else if(c==='"')q=true;else if(c==='{')d++;else if(c==='}'&&!--d){b=i+1;break}}
 if(b<0)b=t.lastIndexOf('}')+1;const rest=(t.slice(0,a)+'\n'+(b>a?t.slice(b):'')).replace(/```(?:json)?/gi,'').trim();return{json:b>a?t.slice(a,b):t.slice(a),rest}}
@@ -5623,7 +5623,7 @@ ${t.warn.length?`<div class="hl warn" style="margin-top:8px"><b>🛡 要核對�
 $('#tm-save').onclick=()=>{const ot=p.terms,orv=p.review;if(t)p.terms=t;if(rv&&txt)p.review={t:todayS(),text:txt};
 if(!S.set('ins',INS)){if(ot)p.terms=ot;else delete p.terms;if(orv)p.review=orv;else delete p.review;return}renderIns();openPol(p.id);
 toast(rv?(t?'已存：審查文字和條款規則（理賠試算會用）':'已存審查文字'):'已存入條款規則：理賠試算會用這些規則')}}}
-// 匯出成和「保單匯入」相同的格式（AI 改完可以直接貼回來更新，appId 讓 App 認出是哪一張）；備註、投保時告知不附，受益人只附關係（寫姓名的不附）
+// 匯出成「保單匯入」的格式（AI 改完可貼回更新，appId 認出是哪張）；不附備註、告知事項，受益人只附關係
 const polExport=p=>({appId:p.id,insurer:p.insurer,product:p.product,policyType:p.type?(POL_TYPE.find(x=>x[0]===p.type)||[0,null])[1]:null,policyNoLast4:p.no4||null,insuredHint:p.hint||null,holderHint:relOf(p,p.holder),beneficiary:relOf(p,p.bene),start:p.start||null,payYears:p.payYears??null,payToAge:p.payAge??null,payFreq:p.payFreq||null,payMethod:p.payBy||null,premium:p.prem??null,currency:p.cur||'TWD',
 status:stS(p.status)||null,endDate:p.endDate||null,endAge:p.endAge??null,uwResult:p.uw?.res||null,uwExclusion:p.uw?.excl||null,accountValue:p.av??null,accountValueDate:p.avDate||null,groupPaidBy:p.grpPay||null,
 coverages:(p.items||[]).map(c=>({name:c.name,code:c.code||null,kind:c.kind==='rider'?'rider':'main',cat:c.cat,status:c.st?stS(c.st):null,start:c.start||null,payEnd:c.payEnd||null,premium:c.prem??null,amount:c.amt??null,unit:c.unit||null,limit:c.limit||null,waitingDays:c.wait??null,renewable:c.renew||null,maxAge:c.maxAge??null,endDate:c.endDate||null,exclusions:c.excl||null,quote:c.quote||null,page:c.page??null,calc:c.calc||null,...(c.lump?{lump:true}:{}),...(c.sex?{sex:c.sex}:{}),...(c.oneOf?{oneOf:c.oneOf}:{}),...(c.plusAV?{plusAV:true}:{}),...(c.claimDoc?{claimDoc:c.claimDoc}:{})}))});
@@ -6083,7 +6083,7 @@ function importData(file){
 if(file.size>MAX_BACKUP){toast(`這個檔案 ${(file.size/1048576).toFixed(1)} MB，不是 Kinwell 備份（正常只有幾十到幾百 KB）。請選 kinwell-…json（舊版的 jiaankang-…、nutricore-backup-…json 也可以）`);return}
 const rd=new FileReader();rd.onerror=()=>toast('讀不到這個檔案，請重新下載備份後再試');
 rd.onload=()=>{let d;try{d=JSON.parse(rd.result)}catch(e){return toast('匯入失敗：這不是 JSON 檔')}
-if(d?.app==='kinwell-videos')return vidGo('take',d,1);if(!d||!APP_IDS.includes(d.app))return toast('匯入失敗：不是 Kinwell 備份檔（舊版家安康、NutriCore 的備份也可以匯入）');
+if(d?.app==='kinwell-videos'||d?.app==='kinwell-video-review')return vidGo('take',d,1);if(!d||!APP_IDS.includes(d.app))return toast('匯入失敗：不是 Kinwell 備份檔（舊版家安康、NutriCore 的備份也可以匯入）');
 if(d.enc)return openDecrypt(d);importPicked(d)};rd.readAsText(file)}
 function openDecrypt(e){openSheet(sheetHead('🔒 加密的備份','輸入匯出時設的密碼')+`<label>密碼</label><input type="password" id="dp-pw" autocomplete="current-password"><button class="btn" id="dp-go" style="margin-top:12px">解密並匯入</button><p class="note">密碼只在這支手機上用來解密，不會存下來。</p>`);
 $('#dp-go').onclick=async()=>{if(!window.crypto?.subtle)return toast('這個瀏覽器不支援解密');let d;try{d=await decPack(e,$('#dp-pw').value)}catch(x){return toast('密碼錯誤，或檔案損壞')}
@@ -6110,7 +6110,7 @@ const all={members:MEM,scale:SCALE,labs:LABS,watch:WATCH,exlog:EXLOG,self:SELFR,
 renderAll();toast(mode==='replace'?'備份已還原':mode==='new'?'已另存成新成員':'匯入完成');if(obj(d.vid).videos)vidGo('restore',d.vid,mode==='replace')}
 
 /* ================= 導覽 / 事件 ================= */
-// 子分頁：健康（狀況／紀錄／追蹤／病史／自測）、飲食（今日菜單／營養建議／熱量計算）、運動（今天／本週課表／注意事項）、保險（保單／保障／理賠／AI 工具）；只記在這次開啟期間，重開 App 回到第一頁
+// 子分頁：只記在這次開啟期間，重開 App 回到第一頁
 const SUBS={body:['now','rec','plan','cond','self'],menu:['menu','nutri','kcal'],fit:['today','week','tips','move'],ins:['pol','cov','clm','tool']},SUB={};
 function applySub(v){const k=SUBS[v].includes(SUB[v])?SUB[v]:SUBS[v][0];$$(`#v-${v} .subp`).forEach(p=>p.hidden=p.dataset.sub!==k);$$(`#v-${v} .subnav button`).forEach(b=>{const on=b.dataset.sub===k;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)})}
 function sub(v,k){SUB[v]=k;applySub(v);const n=$(`#v-${v} .subnav`);if(n&&n.getBoundingClientRect().top<0)scrollTo({top:0})}

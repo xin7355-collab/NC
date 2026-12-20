@@ -3048,7 +3048,7 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
     await page.close();
   }
 
-  // =============== 6zzx. 示範影片（取代火柴人與 3D）：預設隱藏舊版動畫（設定可打開）、匯入影片清單檔（大小／數量上限、欄位清洗、去重複、預覽）、貼網址、放錯地方有引導、依家人狀況推薦、就醫警訊、按播放才連 YouTube、跟著做時暫停語音、完整備份 ===============
+  // =============== 6zzx. 示範影片（取代火柴人與 3D）：預設隱藏舊版動畫（設定可打開）、匯入影片清單檔（大小／數量上限、欄位清洗、去重複、預覽）、貼網址、放錯地方有引導、依家人狀況推薦、就醫警訊、按播放才連 YouTube、跟著做時暫停語音、完整備份；第二版：產後依生產日期、專業審核（標記、匯出、匯入）、失效影片自動換、作者關閉嵌入 ===============
   {
     const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png' };
     const srv9 = require('http').createServer((q, res) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, u === '/' ? 'index.html' : u);
@@ -3182,7 +3182,198 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
     { const VM = await import(require('url').pathToFileURL(path.join(ROOT, 'video/videos.js')).href), t0 = Date.now(), fx = VM.fromText('a' + ' '.repeat(80000) + 'x https://youtu.be/ggggggggg01'); I.ms = Date.now() - t0; I.found = fx.list.map(x => x.id).join() }
     check('手機裡的影片資料被改壞（清單裡混了 null、數字；看過的警訊被改成數字）：運動頁照樣顯示（壞的略過、好的照常標「▶ 影片」），跟著做照樣能確認警訊、播放；貼一行中間夾 8 萬個空白的文字 ≤ 300 毫秒、照樣抓到影片',
       !I.err1 && !I.err2 && /已匯入 \d+ 支/.test(I.card) && I.tag && Array.isArray(I.ack) && I.ack.includes('foot') && I.iframe && I.ms <= 300 && I.found === 'ggggggggg01', JSON.stringify(I));
+    // ⑩ 產後（生產日期）：12 週內，跑跳類影片紅字「不建議：產後 12 週內」、不放推薦；產後一年內，產後修復影片排進「跟病史有關」；沒填生產日期的女性只提醒「要注意」（教她去填），男性不提醒
+    const PV = await page.evaluate(async d => {
+      const V2 = (id, o) => ({ id, name: '影片' + id.slice(-2), channel: '產後頻道', lang: 'zh-TW', type: '跟練', level: '入門', topics: ['walk'], moves: [], cand: [], avoid: [], caution: [], redflags: [], ...o });
+      S.set('vid', { v: 1, videos: [V2('ppppppppp01', { name: '產後腹直肌修復', topics: ['dra'] }), V2('ppppppppp02', { name: '原地慢跑燃脂', avoid: ['post'] }), V2('ppppppppp03', { name: '健走入門' })] });
+      const mk = (id, sex, post) => ({ id, name: '產' + id, sex, birth: '1990-05-01', h: 160, w: 58, act: '1.375', goal: 'keep', fit: { lim: [], lvl: 'mid', days: 3, min: 30, post } });
+      MEM.push(mk('q3', 'f', d.w3), mk('q20', 'f', d.w20), mk('q60', 'f', d.w60), mk('qn', 'f', ''), mk('qm', 'm', '')); S.set('members', MEM);
+      const out = {};
+      for (const id of ['q3', 'q20', 'q60', 'qn', 'qm']) { closeSheet(); $('#sheetBody').innerHTML = ''; ACT = id; S.set('active', id); renderAll(); go('fit', 'move'); document.querySelector('#vidCard [data-vid]').click();
+        for (let i = 0; i < 40 && !document.querySelector('#vl-body .vrow'); i++) await new Promise(r => setTimeout(r, 50));
+        const rec = $('#vl-body').textContent, q = $('#vl-q'); q.value = '產後頻道'; q.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(r => setTimeout(r, 350));
+        out[id] = { rec, all: $('#vl-body').textContent } }
+      closeSheet(); return out }, { w3: addD(-21), w20: addD(-140), w60: addD(-420) });
+    check('產後（家人資料填了生產日期）：產後 3 週，跑跳類影片紅字「不建議：產後 12 週內」、不放推薦，產後腹直肌修復排進「跟病史有關」；產後 20 週不再擋跑跳、產後修復照樣推薦；產後 60 週不再推薦產後修復；沒填生產日期的女性只標「要注意」並教她去填；男性不提醒',
+      /跟產q3的病史、不舒服的部位有關[^]*產後腹直肌修復[^]*大家都可以做/.test(PV.q3.rec) && !/原地慢跑燃脂/.test(PV.q3.rec) && /原地慢跑燃脂[^▶]*不建議：產後 12 週內/.test(PV.q3.all)
+        && /跟產q20的病史、不舒服的部位有關[^]*產後腹直肌修復[^]*大家都可以做/.test(PV.q20.rec) && /原地慢跑燃脂/.test(PV.q20.rec) && !/不建議|要注意：產後/.test(PV.q20.all)
+        && !/產後腹直肌修復/.test(PV.q60.rec) && /產後腹直肌修復/.test(PV.q60.all)
+        && /原地慢跑燃脂[^▶]*要注意：產後 12 週內（還沒填生產日期/.test(PV.qn.all) && !/不建議/.test(PV.qn.all) && /原地慢跑燃脂/.test(PV.qn.rec)
+        && /原地慢跑燃脂/.test(PV.qm.all) && !/產後 12 週內/.test(PV.qm.all), JSON.stringify(PV).slice(0, 1200));
+    // ⑪ 專業審核（審核人這邊）：沒填姓名、職稱不能標；「不採用」一定要寫原因；有審核人、職稱、日期才顯示「審核通過」；沒同意公開姓名時，畫面、匯出的審核結果和影片清單都只有職稱；不採用的影片不推薦（紅字標原因）
+    const D0 = addD(0);
+    await page.evaluate(() => { window.__sh = []; window.shareJSON = (j, n) => { window.__sh.push({ j: JSON.parse(j), n }) };
+      const V2 = (id, o) => ({ id, name: '審' + id.slice(-2), channel: '審核頻道', lang: 'zh-TW', type: '跟練', level: '入門', topics: ['walk'], moves: [], cand: [], avoid: [], caution: [], redflags: [], ...o });
+      S.set('vid', { v: 1, videos: [V2('rrrrrrrrr01', { name: '健走暖身' }), V2('rrrrrrrrr02', { name: '快走燃脂' }), V2('rrrrrrrrr03', { name: '核心呼吸', topics: ['core'] })] });
+      closeSheet(); $('#sheetBody').innerHTML = ''; ACT = 'y'; S.set('active', 'y'); renderAll(); vidGo('manage', me()) });
+    await page.waitForSelector('#vm-rv'); await page.click('#vm-rv'); await page.waitForSelector('#vr-list .vrv');
+    const R0 = await page.evaluate(() => ({ n: document.querySelectorAll('#vr-list .vrv').length, txt: $('#sheetBody').textContent }));
+    await page.click('[data-vrv="ok"][data-id="rrrrrrrrr01"]'); await page.waitForTimeout(100);
+    const R1 = await page.evaluate(() => ({ toast: $('#toast').textContent, rv: vidL().find(v => v.id === 'rrrrrrrrr01').rv || null }));
+    await page.fill('#vr-n', '測試治療師甲'); await page.fill('#vr-t', '物理治療師'); await page.click('[data-vrv="ok"][data-id="rrrrrrrrr01"]'); await page.waitForTimeout(100);
+    await page.click('[data-vrv="no"][data-id="rrrrrrrrr02"]'); await page.waitForTimeout(50);
+    const R2 = await page.evaluate(() => ({ box: !document.querySelector('.vrv[data-id="rrrrrrrrr02"] .vno').hidden, focus: document.activeElement?.id }));
+    await page.click('[data-vrv="nook"][data-id="rrrrrrrrr02"]'); await page.waitForTimeout(100);
+    const R3 = await page.evaluate(() => ({ toast: $('#toast').textContent, rv: vidL().find(v => v.id === 'rrrrrrrrr02').rv || null }));
+    await page.fill('#vr-w-rrrrrrrrr02', '速度太快、膝蓋內夾'); await page.click('[data-vrv="nook"][data-id="rrrrrrrrr02"]'); await page.waitForTimeout(100); await page.click('#vr-exp'); await page.waitForTimeout(100);
+    const R4 = await page.evaluate(async () => { const L = vidL(), g = id => L.find(v => v.id === id), r = { r1: g('rrrrrrrrr01').rv, r2: g('rrrrrrrrr02').rv, r3: g('rrrrrrrrr03').rv || null, st1: document.querySelector('.vrv[data-id="rrrrrrrrr01"] .vst').textContent, sh: window.__sh.slice() };
+      const M = await import('./video/videos.js?v=' + encodeURIComponent(APP_VER)); r.list = JSON.stringify(M.listFile()); closeSheet(); $('#sheetBody').innerHTML = ''; vidGo('list', me()); return r });
+    await page.waitForSelector('#vl-body .vrow');
+    const R5 = await page.evaluate(async () => { const r = { rec: $('#vl-body').textContent }, q = $('#vl-q'); q.value = '審核頻道'; q.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(ok => setTimeout(ok, 350)); r.all = $('#vl-body').textContent;
+      document.querySelector('#vl-body [data-vk="rrrrrrrrr01"]').click(); await new Promise(ok => setTimeout(ok, 100)); r.d1 = $('#sheetBody').textContent; closeSheet(); $('#sheetBody').innerHTML = ''; vidGo('manage', me()); return r });
+    await page.waitForSelector('#vm-rv'); await page.click('#vm-rv'); await page.waitForSelector('#vr-pub');
+    const R6a = await page.evaluate(() => ({ n: $('#vr-n').value, t: $('#vr-t').value }));
+    await page.click('#vr-pub'); await page.click('[data-vrv="ok"][data-id="rrrrrrrrr01"]'); await page.waitForTimeout(100); await page.click('#vr-exp'); await page.waitForTimeout(100);
+    const R6 = await page.evaluate(() => ({ rv: vidL().find(v => v.id === 'rrrrrrrrr01').rv, st: document.querySelector('.vrv[data-id="rrrrrrrrr01"] .vst').textContent, sh: window.__sh[window.__sh.length - 1]?.j, pressed: $('#vr-pub').getAttribute('aria-pressed') }));
+    const sh1 = R4.sh[0] || {};
+    check('專業審核（審核人這邊）：沒填姓名、職稱按「通過」會擋下並說明；「不採用」要寫原因（打開原因欄、游標移過去，沒寫擋下）；標了會存審核人、職稱、日期；沒同意公開姓名時，畫面、匯出的審核結果、匯出的影片清單都只有職稱；不採用的影片不放推薦（紅字「不建議：專業審核不採用」），通過的有標示；影片頁註明職稱是自填；同意公開後才顯示姓名',
+      R0.n === 3 && /待專業審核/.test(R0.txt) && /先填審核人姓名和職稱/.test(R1.toast) && !R1.rv && R2.box && R2.focus === 'vr-w-rrrrrrrrr02' && /請寫不採用的原因/.test(R3.toast) && !R3.rv
+        && R4.r1?.s === 'ok' && R4.r1.t === '物理治療師' && R4.r1.n === '測試治療師甲' && R4.r1.pub === false && R4.r1.d === D0 && R4.r2?.s === 'no' && R4.r2.why === '速度太快、膝蓋內夾' && !R4.r3 && R4.st1 === `✅ 通過：物理治療師（${D0}）`
+        && R4.sh.length === 1 && sh1.n === `kinwell-video-review-${D0}.json` && sh1.j?.app === 'kinwell-video-review' && sh1.j.reviewer?.name === '（不公開姓名）' && sh1.j.reviewer.title === '物理治療師' && sh1.j.reviewer.publish === false && sh1.j.date === D0
+        && sh1.j.items?.map(x => x.id + ':' + x.s + ':' + x.why).join() === 'rrrrrrrrr01:ok:,rrrrrrrrr02:no:速度太快、膝蓋內夾' && !JSON.stringify(R4.sh).includes('測試治療師甲') && !R4.list.includes('測試治療師甲') && R4.list.includes('（不公開姓名）')
+        && !/快走燃脂/.test(R5.rec) && /健走暖身/.test(R5.rec) && /快走燃脂[^▶]*不建議：專業審核不採用/.test(R5.all) && /健走暖身[^▶]*✅ 專業審核通過/.test(R5.all) && R5.d1.includes(`✅ 通過：物理治療師（${D0}）（職稱是審核人自填`) && !R5.d1.includes('測試治療師甲')
+        && R6a.n === '測試治療師甲' && R6a.t === '物理治療師' && R6.rv?.pub === true && R6.st === `✅ 通過：物理治療師 測試治療師甲（${D0}）` && R6.sh?.reviewer?.name === '測試治療師甲' && R6.sh.reviewer.publish === true && R6.pressed === 'true',
+      JSON.stringify({ R0: R0.n, R1, R2, R3, R4, R5: { rec: R5.rec.slice(0, 200), all: R5.all.slice(0, 300), d1: R5.d1.slice(0, 300) }, R6a, R6 }).slice(0, 2500));
+    // ⑪b 家人匯入審核結果：先預覽（通過、不採用、略過與原因），確認才套用；缺審核人、職稱或日期整份不套用；放進「匯入備份」也會改走審核結果匯入；重新匯入影片清單不會洗掉手機上的審核紀錄和失效標記；舊檔的「待專業審核」字串、缺欄位、未來日期都當作還沒審核
+    const RF = { app: 'kinwell-video-review', v: 1, reviewer: { name: '（不公開姓名）', title: '物理治療師', publish: false }, date: D0, items: [{ id: 'rrrrrrrrr01', s: 'ok' }, { id: 'rrrrrrrrr02', s: 'no', why: '速度太快' }, { id: 'rrrrrrrrr03', s: 'no' }, { id: 'zzzzzzzzz01', name: '別人的影片', s: 'ok' }, { id: 'rrrrrrrrr03', s: 'maybe' }] };
+    await page.evaluate(() => { S.set('vid', { v: 1, videos: vidL().map(v => { const { rv, ...x } = v; return x }) }); closeSheet(); $('#sheetBody').innerHTML = ''; vidGo('manage', me()) }); await page.waitForSelector('#vm-file', { state: 'attached' });
+    await page.setInputFiles('#vm-file', { name: 'kinwell-video-review.json', mimeType: 'application/json', buffer: buf(RF) }); await page.waitForSelector('#vr-ok');
+    const T0 = await page.evaluate(() => ({ txt: $('#sheetBody').textContent, dis: $('#vr-ok').disabled, saved: vidL().filter(v => v.rv).length }));
+    await page.click('#vr-ok'); await page.waitForTimeout(150);
+    const T1 = await page.evaluate(() => { const g = id => vidL().find(v => v.id === id).rv || null; return { r1: g('rrrrrrrrr01'), r2: g('rrrrrrrrr02'), r3: g('rrrrrrrrr03'), toast: $('#toast').textContent } });
+    await page.evaluate(() => { closeSheet(); $('#sheetBody').innerHTML = ''; vidGo('manage', me()) }); await page.waitForSelector('#vm-file', { state: 'attached' });
+    await page.setInputFiles('#vm-file', { name: 'bad-review.json', mimeType: 'application/json', buffer: buf({ ...RF, reviewer: { name: '某人' }, date: addD(5) }) }); await page.waitForSelector('#vr-ok');
+    const T2 = await page.evaluate(() => ({ txt: $('#sheetBody').textContent, dis: $('#vr-ok').disabled }));
+    await page.evaluate(() => closeSheet()); const mem1 = await page.evaluate(() => JSON.stringify(MEM));
+    await page.setInputFiles('#importFile', { name: 'kinwell-video-review-x.json', mimeType: 'application/json', buffer: buf({ ...RF, items: [{ id: 'rrrrrrrrr03', s: 'ok' }] }) }); await page.waitForSelector('#vr-ok');
+    const T3 = await page.evaluate(() => $('#sheetBody').textContent); await page.click('#vr-ok'); await page.waitForTimeout(150);
+    const T4 = await page.evaluate(m1 => ({ r3: vidL().find(v => v.id === 'rrrrrrrrr03').rv?.s, mem: JSON.stringify(MEM) === m1 }), mem1);
+    await page.evaluate(d0 => { const L = vidL(); L.find(v => v.id === 'rrrrrrrrr01').gone = d0; S.set('vid', { v: 1, videos: L }); closeSheet(); $('#sheetBody').innerHTML = ''; vidGo('manage', me()) }, D0); await page.waitForSelector('#vm-file', { state: 'attached' });
+    const relist = { app: 'kinwell-videos', v: 1, videos: [{ id: 'rrrrrrrrr01', name: '健走暖身（新版）', topics: ['walk'], review: '待專業審核' }, { id: 'rrrrrrrrr02', name: '快走燃脂', topics: ['walk'], rv: { s: 'ok', t: '教練', n: '某教練', d: addD(-400) } },
+      { id: 'rrrrrrrrr03', name: '核心呼吸', topics: ['core'], rv: { s: 'no', t: '醫師', n: '某醫師', d: D0, why: '' } }, { id: 'rrrrrrrrr04', name: '未來日期', topics: ['walk'], rv: { s: 'ok', t: '醫師', n: '某醫師', d: addD(5) } },
+      { id: 'rrrrrrrrr05', name: '缺姓名', topics: ['walk'], rv: { s: 'ok', t: '醫師', d: D0 } }, { id: 'rrrrrrrrr06', name: '完整的', topics: ['walk'], rv: { s: 'ok', t: '醫師', n: '某醫師', pub: true, d: D0 } }] };
+    await page.setInputFiles('#vm-file', { name: 'kinwell-videos-re.json', mimeType: 'application/json', buffer: buf(relist) }); await page.waitForSelector('#vt-ok'); await page.click('#vt-ok'); await page.waitForTimeout(150);
+    const T5 = await page.evaluate(() => { const g = id => vidL().find(v => v.id === id) || {}; return { n1: g('rrrrrrrrr01').name, r1: g('rrrrrrrrr01').rv?.s, g1: g('rrrrrrrrr01').gone, r2: g('rrrrrrrrr02').rv?.s, r3: g('rrrrrrrrr03').rv?.s, r4: g('rrrrrrrrr04').rv ?? null, r5: g('rrrrrrrrr05').rv ?? null, r6: g('rrrrrrrrr06').rv } });
+    check('家人匯入審核結果：先預覽「通過 1 支、不採用 1 支、略過 3 筆」和原因（清單裡沒有、不採用沒寫原因、結果不正確），按確認才套用（日期用審核檔的、沒公開姓名只顯示職稱）；缺職稱、日期在未來 → 整份不套用、按鈕不能按；放進「匯入備份」→ 改走審核結果匯入、家人資料不變；重新匯入影片清單：手機上較新的審核紀錄、標記的失效留著；舊檔「待專業審核」字串、缺姓名、未來日期、不採用沒原因都當作沒審核',
+      /通過 1 支/.test(T0.txt) && /不採用 1 支/.test(T0.txt) && /略過 3 筆/.test(T0.txt) && /這支手機的清單裡沒有/.test(T0.txt) && /選了不採用但沒寫原因/.test(T0.txt) && /審核結果不正確/.test(T0.txt) && /只顯示職稱/.test(T0.txt) && !T0.dis && T0.saved === 0
+        && T1.r1?.s === 'ok' && T1.r1.t === '物理治療師' && T1.r1.n === '（不公開姓名）' && T1.r1.pub === false && T1.r1.d === D0 && T1.r2?.s === 'no' && T1.r2.why === '速度太快' && !T1.r3 && /已套用 2 支/.test(T1.toast)
+        && /檔案裡沒有審核人的職稱或資格/.test(T2.txt) && /審核日期不正確/.test(T2.txt) && /整份沒有套用/.test(T2.txt) && T2.dis
+        && /你在「匯入備份」選了影片審核結果/.test(T3) && T4.r3 === 'ok' && T4.mem
+        && T5.n1 === '健走暖身（新版）' && T5.r1 === 'ok' && T5.g1 === D0 && T5.r2 === 'no' && T5.r3 === 'ok' && !T5.r4 && !T5.r5 && T5.r6?.s === 'ok' && T5.r6.n === '某醫師' && T5.r6.pub === true,
+      JSON.stringify({ T0: { ...T0, txt: T0.txt.slice(0, 400) }, T1, T2: { ...T2, txt: T2.txt.slice(0, 300) }, T3: T3.slice(0, 160), T4, T5 }).slice(0, 2500));
+    // ⑪c 匯入比較舊的審核結果：手機上有比較新的審核紀錄就略過（預覽寫原因），跟匯入影片清單同一套規則；沒有紀錄的照樣套用
+    await page.evaluate(() => { closeSheet(); $('#sheetBody').innerHTML = ''; vidGo('manage', me()) }); await page.waitForSelector('#vm-file', { state: 'attached' });
+    await page.setInputFiles('#vm-file', { name: 'old-review.json', mimeType: 'application/json', buffer: buf({ ...RF, date: addD(-30), items: [{ id: 'rrrrrrrrr02', s: 'ok' }, { id: 'rrrrrrrrr05', s: 'ok' }] }) }); await page.waitForSelector('#vr-ok');
+    const T6 = await page.evaluate(() => $('#sheetBody').textContent); await page.click('#vr-ok'); await page.waitForTimeout(150);
+    const T7 = await page.evaluate(() => { const g = id => vidL().find(v => v.id === id).rv || {}; return { r2: g('rrrrrrrrr02').s, d2: g('rrrrrrrrr02').d, r5: g('rrrrrrrrr05').s, d5: g('rrrrrrrrr05').d } });
+    check('家人匯入比較舊的審核結果：這支手機有比較新的審核紀錄 → 略過並寫原因（不會被舊檔蓋掉）；沒有紀錄的影片照樣套用（日期用審核檔的）',
+      /通過 1 支/.test(T6) && /略過 1 筆/.test(T6) && /這支手機有比較新的審核紀錄/.test(T6) && T7.r2 === 'no' && T7.d2 === D0 && T7.r5 === 'ok' && T7.d5 === addD(-30), JSON.stringify({ T6: T6.slice(0, 300), T7 }));
+    // ⑫ 失效影片：跟著做「播不出來？換一支」→ 標記失效、自動換下一支；推薦清單不放失效的（說明有幾支）、搜尋看得到「已失效」；影片頁可以取消標記，並列出同主題的其他影片；全部失效時說清楚；作者關閉嵌入的不載入播放器、請到 YouTube 看
+    const K1 = await page.evaluate(async () => {
+      const V2 = (id, o) => ({ id, name: '失' + id.slice(-2), channel: '失效頻道', lang: 'zh-TW', type: '跟練', level: '入門', topics: ['pf'], moves: [], cand: [], avoid: [], caution: [], redflags: [], ...o });
+      S.set('vid', { v: 1, videos: [V2('kkkkkkkkk01', { name: '毛巾拉一', moves: ['towelst'] }), V2('kkkkkkkkk02', { name: '毛巾拉二', moves: ['towelst'] }), V2('kkkkkkkkk03', { name: '足底按摩', cand: ['towelst'], embed: false }),
+        V2('kkkkkkkkk04', { name: '未來失效', gone: '2099-01-01' }), V2('kkkkkkkkk05', { name: '奇怪嵌入', embed: 'no' })] });
+      const wait = async f => { for (let i = 0; i < 40 && !f(); i++) await new Promise(r => setTimeout(r, 50)) }, nm = () => $('#an-vid .vmv b')?.textContent || '', r = {};
+      closeSheet(); ACT = 'p'; S.set('active', 'p'); renderAll(); openAnim('towelst'); await wait(() => /毛巾拉一/.test(nm()));
+      r.first = nm(); document.querySelector('#an-vid [data-vplay]').click(); r.btn = !$('#an-vid .vhint').hidden && !!document.querySelector('#an-vid .vhint [data-vgone="kkkkkkkkk01"]');
+      document.querySelector('#an-vid .vhint [data-vgone]').click(); await wait(() => /毛巾拉二/.test(nm()));
+      r.second = nm(); r.iframe = !!$('#an-vid iframe'); r.hush = VO.hush; r.toast = $('#toast').textContent; r.g1 = vidL().find(v => v.id === 'kkkkkkkkk01').gone; r.chips = [...document.querySelectorAll('#an-vid [data-vpick]')].map(b => b.textContent).join('|');
+      document.querySelector('#an-vid [data-vplay]').click(); document.querySelector('#an-vid .vhint [data-vgone]').click(); await wait(() => /足底按摩/.test(nm()));
+      r.third = $('#an-vid .vmv').textContent; return r });
+    await page.waitForTimeout(300); const K1yt = yt.length;   // 前面播過的播放器請求可能晚一點才到，先等它們進來
+    const K2 = await page.evaluate(async () => { const r = {}; document.querySelector('#an-vid [data-vplay]').click(); r.box = $('#an-vid .vbox').textContent; r.iframe = !!$('#an-vid iframe'); closeSheet();
+      const L = vidL(); L.find(v => v.id === 'kkkkkkkkk03').gone = L.find(v => v.id === 'kkkkkkkkk02').gone; S.set('vid', { v: 1, videos: L });
+      openAnim('towelst'); for (let i = 0; i < 40 && !/失效/.test($('#an-vid')?.textContent || ''); i++) await new Promise(ok => setTimeout(ok, 50)); r.allGone = $('#an-vid').textContent; closeSheet();
+      L.find(v => v.id === 'kkkkkkkkk02').gone = ''; L.find(v => v.id === 'kkkkkkkkk03').gone = ''; S.set('vid', { v: 1, videos: L }); $('#sheetBody').innerHTML = ''; vidGo('list', me());
+      for (let i = 0; i < 40 && !document.querySelector('#vl-body .vrow'); i++) await new Promise(ok => setTimeout(ok, 50)); r.rec = $('#vl-body').textContent;
+      const q = $('#vl-q'); q.value = '失效頻道'; q.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(ok => setTimeout(ok, 350)); r.all = $('#vl-body').textContent;
+      document.querySelector('#vl-body [data-vk="kkkkkkkkk01"]').click(); await new Promise(ok => setTimeout(ok, 100)); r.d1 = $('#sheetBody').textContent; r.alt = [...document.querySelectorAll('#sheetBody [data-vk]')].map(b => b.dataset.vk).join();
+      document.querySelector('#sheetBody [data-vungone]').click(); await new Promise(ok => setTimeout(ok, 100)); r.g1 = vidL().find(v => v.id === 'kkkkkkkkk01').gone; r.d1b = $('#sheetBody').textContent; r.mark = !!document.querySelector('#sheetBody [data-vgone="kkkkkkkkk01"]');
+      const M = await import('./video/videos.js?v=' + encodeURIComponent(APP_VER)), g = id => M.load().find(v => v.id === id); r.g4 = g('kkkkkkkkk04').gone; r.e5 = g('kkkkkkkkk05').embed; r.e3 = g('kkkkkkkkk03').embed;
+      closeSheet(); $('#sheetBody').innerHTML = ''; vidGo('list', me()); for (let i = 0; i < 40 && !document.querySelector('#vl-body .vrow'); i++) await new Promise(ok => setTimeout(ok, 50));
+      q.value = ''; const q2 = $('#vl-q'); q2.value = '足底按摩'; q2.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(ok => setTimeout(ok, 350)); document.querySelector('#vl-body [data-vk="kkkkkkkkk03"]').click(); await new Promise(ok => setTimeout(ok, 100));
+      r.d3 = $('#sheetBody').textContent; document.querySelector('#sheetBody [data-vplay]').click(); r.box3 = $('#vd-p').textContent; r.iframe3 = !!$('#vd-p iframe'); closeSheet(); return r });
+    check('失效影片：跟著做按「播不出來？換一支」→ 這支標記失效（記日期）、收起播放器、恢復語音，自動換同動作的下一支；其他影片選項不再列失效的；都失效時說「示範影片都標記失效了」；推薦清單不放失效的並說明支數，搜尋看得到「已失效」；影片頁有失效說明、「取消標記」和同主題的其他影片；未來日期的失效標記不算；作者關閉嵌入的：說明請到 YouTube 開啟、不載入播放器、不連 YouTube',
+      /毛巾拉一/.test(K1.first) && K1.btn && /毛巾拉二/.test(K1.second) && !K1.iframe && K1.hush === 0 && /已標記這支播不出來/.test(K1.toast) && K1.g1 === D0 && !/毛巾拉一/.test(K1.chips) && /足底按摩/.test(K1.chips) && /足底按摩[^]*可能相關/.test(K1.third)
+        && /作者關閉了嵌入播放/.test(K2.box) && !K2.iframe && yt.length === K1yt && /示範影片都標記失效了/.test(K2.allGone)
+        && !/毛巾拉一/.test(K2.rec) && /毛巾拉二/.test(K2.rec) && /有 1 支影片已失效/.test(K2.rec) && /毛巾拉一[^▶]*已失效/.test(K2.all) && /已標記失效/.test(K2.d1) && /同主題的其他影片/.test(K2.d1) && /kkkkkkkkk04/.test(K2.alt) && !/kkkkkkkkk01/.test(K2.alt)
+        && K2.g1 === '' && !/已標記失效/.test(K2.d1b) && K2.mark && K2.g4 === '' && K2.e5 === true && K2.e3 === false && /作者關閉了嵌入播放/.test(K2.d3) && /作者關閉了嵌入播放/.test(K2.box3) && !K2.iframe3,
+      JSON.stringify({ K1, K1yt, yt: yt.length, K2: { ...K2, rec: K2.rec.slice(0, 300), all: K2.all.slice(0, 300), d1: K2.d1.slice(0, 300), d1b: K2.d1b.slice(0, 120), d3: K2.d3.slice(0, 200) } }).slice(0, 2500));
     await page.close(); await ctx.unroute(YT); srv9.close();
+    // ⑬ 影片檢查程式（tools/check-videos.js，在本機跑；這裡用假的 YouTube 回應，不連外網）：一次只問一支、每支間隔、失敗指數退避（429 照 Retry-After）、重試完略過；404＝下架標 gone、401／403＝作者關閉嵌入標 embed:false、200 更新檢查日期（下架又回來就取消 gone）；只連 YouTube oEmbed、帶通用的程式名稱；連續 3 支查不到就停；輸出另存、不覆蓋原檔
+    {
+      const CV = require(path.join(ROOT, 'tools/check-videos.js')), calls = [], waits = []; let busy = 0, maxBusy = 0;
+      const mkFake = plan => async (u, o) => { busy++; maxBusy = Math.max(maxBusy, busy); calls.push({ u, ua: o?.headers?.['user-agent'] }); await new Promise(r => setTimeout(r, 3)); busy--;
+        const id = (decodeURIComponent(u).match(/v=([A-Za-z0-9_-]{11})/) || [])[1], st = (plan[id] || []).shift() ?? 'err';
+        if (st === 'err') throw new TypeError('fetch failed');
+        return { status: st, headers: { get: k => String(k).toLowerCase() === 'retry-after' && st === 429 ? '7' : null }, json: async () => ({ title: id === 'aaaaaaaaa07' ? '新標題' : '標題' + id, author_name: '頻道' + id.slice(-2) }) } };
+      const L = { app: 'kinwell-videos', v: 1, title: '測試', videos: [{ id: 'aaaaaaaaa01', name: '一', title: '標題aaaaaaaaa01', gone: '2026-01-01' }, { id: 'aaaaaaaaa02', name: '二' }, { id: 'aaaaaaaaa03', name: '三' }, { id: 'aaaaaaaaa04', name: '四' },
+        { id: 'aaaaaaaaa05', name: '五', checked: '2026-01-02' }, { id: 'aaaaaaaaa06', name: '六' }, { id: 'aaaaaaaaa07', name: '七', title: '舊標題', channel: '原頻道' }, { id: 'bad', name: '壞' }] };
+      const { list, rep } = await CV.checkList(L, { fetch: mkFake({ aaaaaaaaa01: [200], aaaaaaaaa02: [404], aaaaaaaaa03: [401], aaaaaaaaa04: [500, 200], aaaaaaaaa05: [429, 429, 429, 429, 429], aaaaaaaaa06: ['err', 200], aaaaaaaaa07: [200] }), sleep: async ms => { waits.push(ms) }, gap: 1200, day: '2026-12-19' });
+      const g = id => list.videos.find(v => v.id === id) || {}, txt = CV.report(rep, '');
+      const c1 = calls.length, maxB = maxBusy, u1 = calls.splice(0);
+      const S2 = await CV.checkList({ videos: ['ccccccccc01', 'ccccccccc02', 'ccccccccc03', 'ccccccccc04'].map(id => ({ id, name: id })) }, { fetch: mkFake({}), sleep: async () => {}, tries: 2, day: '2026-12-19' });
+      const c2 = calls.map(c => (c.u.match(/ccccccccc0\d/) || [])[0]).join();
+      const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'kv-')), inp = path.join(tmp, 'list.json'), raw = JSON.stringify({ app: 'kinwell-videos', v: 1, videos: [{ id: 'aaaaaaaaa02', name: '二' }] });
+      fs.writeFileSync(inp, raw); const logs = []; const ow = console.log, oe = console.error; console.log = s => logs.push(String(s)); console.error = s => logs.push(String(s));
+      let m1, m2, m3; try { m1 = await CV.main([inp, '--out', inp]); m2 = await CV.main([]); m3 = await CV.main([inp], { fetch: mkFake({ aaaaaaaaa02: [404] }), sleep: async () => {}, log: () => {} }) } finally { console.log = ow; console.error = oe }
+      const outF = path.join(tmp, 'list.checked.json'), outD = fs.existsSync(outF) ? JSON.parse(fs.readFileSync(outF, 'utf8')) : null, same = fs.readFileSync(inp, 'utf8') === raw; fs.rmSync(tmp, { recursive: true, force: true });
+      check('影片檢查程式（tools/check-videos.js，在本機跑）：一次只問一支（同時最多 1 個請求）、每支間隔 1.2 秒；500／連不上用指數退避重試、429 照 Retry-After 等，5 次都不行略過（清單照舊）；404 標下架（gone）、401 標作者關閉嵌入（embed:false）、200 更新檢查日期並取消之前的下架標記、原標題改了會更新並列出；代碼不對的原樣留著；只連 www.youtube.com 的 oEmbed、User-Agent 是通用的程式名稱；連續 3 支查不到就停；輸出另存、不覆蓋原檔，沒給檔案時說用法',
+        c1 === 13 && maxB === 1 && waits.join() === '1200,1200,1200,2000,1200,7000,7000,8000,16000,1200,2000,1200'
+          && g('aaaaaaaaa01').checked === '2026-12-19' && !('gone' in g('aaaaaaaaa01')) && !('embed' in g('aaaaaaaaa01')) && g('aaaaaaaaa02').gone === '2026-12-19' && g('aaaaaaaaa03').embed === false && !('gone' in g('aaaaaaaaa03'))
+          && g('aaaaaaaaa04').checked === '2026-12-19' && g('aaaaaaaaa05').checked === '2026-01-02' && !('gone' in g('aaaaaaaaa05')) && g('aaaaaaaaa06').checked === '2026-12-19' && g('aaaaaaaaa07').title === '新標題' && g('aaaaaaaaa07').channel === '原頻道' && g('aaaaaaaaa04').channel === '頻道04'
+          && list.videos[7]?.id === 'bad' && list.updated === '2026-12-19' && rep.ok === 4 && rep.gone.map(x => x.id).join() === 'aaaaaaaaa02' && rep.noembed.map(x => x.id).join() === 'aaaaaaaaa03' && rep.skip.map(x => x.id + ':' + x.why).join() === 'aaaaaaaaa05:HTTP 429' && rep.renamed[0]?.to === '新標題' && rep.bad.join() === 'bad'
+          && /下架[^]*aaaaaaaaa02/.test(txt) && /作者關閉嵌入[^]*aaaaaaaaa03/.test(txt) && /略過[^]*aaaaaaaaa05 五：HTTP 429/.test(txt) && /舊標題 → 新標題/.test(txt)
+          && CV.UA === 'KinwellVideoCheck/1.0' && [...u1, ...calls].every(c => c.u.startsWith('https://www.youtube.com/oembed?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D') && c.u.endsWith('&format=json') && c.ua === CV.UA)
+          && c2 === 'ccccccccc01,ccccccccc01,ccccccccc02,ccccccccc02,ccccccccc03,ccccccccc03' && /連續 3 支都查不到/.test(S2.rep.skip.find(x => x.id === 'ccccccccc04')?.why || '') && S2.list.videos.length === 4
+          && m1 === 2 && m2 === 2 && m3 === 0 && same && outD?.videos?.[0]?.gone && logs.some(s => /不覆蓋原檔/.test(s)) && logs.some(s => /用法/.test(s)) && logs.some(s => /已存成/.test(s)),
+        JSON.stringify({ c1, maxB, waits, rep, c2, s2: S2.rep.skip, m: [m1, m2, m3], same, outD, logs: logs.map(s => s.slice(0, 80)) }).slice(0, 2500));
+    }
+  }
+
+  // =============== 6zzy. 第二版安全修正：台階離心墊腳分中段型／止點型；懷孕期間的報告 β-HCG 不判異常（只限女性）；產後（生產日期）調整課表、疫苗 ===============
+  {
+    const dAgo = n => addD(-n), D = { d0: dAgo(0), d10: dAgo(10), d21: dAgo(21), d30: dAgo(30), d56: dAgo(56), d60: dAgo(60), d91: dAgo(91), d120: dAgo(120), d210: dAgo(210), d400: dAgo(400), fut: dAgo(-5) };
+    page = await newPage({ members: [{ id: 'g1', name: '孕媽', sex: 'f', birth: '1994-03-01', h: 160, w: 60, act: '1.375', goal: 'keep', role: 'me', fit: { lim: ['preg'], lvl: 'mid', days: 3, min: 30 } },
+      { id: 'g2', name: '爸爸', sex: 'm', birth: '1990-03-01', h: 172, w: 70, act: '1.375', goal: 'keep', fit: { lim: ['preg'], lvl: 'mid', days: 3, min: 30 } }], active: 'g1',
+      labs: { g1: [{ id: 'b2', t: D.d30, items: { bhcg: { v: 52000 } }, extra: [] }, { id: 'b1', t: D.d210, items: { bhcg: { v: 3 } }, extra: [] }], g2: [{ id: 'm2', t: D.d30, items: { bhcg: { v: 52000 } }, extra: [] }, { id: 'm1', t: D.d210, items: { bhcg: { v: 3 } }, extra: [] }] } });
+    // ① 台階離心墊腳：止點型（痛在腳跟骨後面）不能降到台階以下
+    const HD = await page.evaluate(() => { const X = ANX.heeldrop, c = COND.find(x => x.k === 'achilles'); return { cue: X.cue.join('｜'), bad: X.bad.join('｜'), tip: c.tip } });
+    check('台階離心墊腳：說明分中段型（可以低於台階）和止點型（痛在腳跟骨後面：改在平地做、腳跟只放到地面）；常見錯誤列出「止點型還降到台階以下」；病史的跟腱提示也寫止點型在平地做',
+      /中段可以低於台階/.test(HD.cue) && /止點型）改在平地做，腳跟只放到地面/.test(HD.cue) && !/往下放到低於台階（數 3 秒）/.test(HD.cue) && /止點型還降到台階以下/.test(HD.bad) && /止點型在平地做/.test(HD.tip), JSON.stringify(HD));
+    // ② β-HCG：勾了懷孕中（女性）300 天內的報告不判異常、不列腫瘤標記、不算變差；男性照判；填了生產日期 → 產前 300 天到產後 6 週的報告不判、疫苗不再當成可能懷孕
+    const BH = await page.evaluate(D => { const lv = (m, t, v) => (labEval({ t, items: { bhcg: { v } }, extra: [] }, m).find(i => i.k === 'bhcg') || {}).lv || 0;
+      const F = { id: 'x1', sex: 'f', birth: '1994-01-01', fit: { lim: ['preg'] } }, M = { id: 'x2', sex: 'm', birth: '1990-01-01', fit: { lim: ['preg'] } }, N = { id: 'x3', sex: 'f', birth: '1994-01-01', fit: {} }, P = { id: 'x4', sex: 'f', birth: '1994-01-01', fit: { post: D.d60 } };
+      const yp = id => yearPlan(MEM.find(x => x.id === id)).items.map(o => `${o.t}｜${o.why}`).join('\n');
+      return { preg: lv(F, D.d30, 52000), pregOld: lv(F, D.d400, 50), male: lv(M, D.d30, 50), none: lv(N, D.d30, 50), postIn: lv(P, D.d120, 52000), postAfter: lv(P, D.d0, 50),
+        dirPreg: badDir('bhcg', F, 52000, D.d30), dirNone: badDir('bhcg', N, 50, D.d30), ypF: yp('g1'), ypM: yp('g2') } }, D);
+    check('β-HCG：勾了懷孕中的女性，300 天內的報告偏高不判異常、「今年健檢建議」不列腫瘤標記和「比去年變差」、報告比較不算變差；300 天前的照判；男性（就算誤勾懷孕）、沒懷孕的女性照判異常；填了生產日期，產前 300 天到產後 6 週的報告不判、產後 6 週以後的照判',
+      BH.preg === 0 && BH.pregOld >= 2 && BH.male >= 2 && BH.none >= 2 && BH.postIn === 0 && BH.postAfter >= 2 && BH.dirPreg === 0 && BH.dirNone === 1
+        && !/β-HCG|腫瘤標記/.test(BH.ypF) && /腫瘤標記偏高/.test(BH.ypM) && /β-HCG/.test(BH.ypM), JSON.stringify({ ...BH, ypF: BH.ypF.slice(0, 300), ypM: BH.ypM.slice(0, 300) }));
+    const VX = await page.evaluate(D => { const m = MEM.find(x => x.id === 'g1'); m.fit = { lim: [], lvl: 'mid', days: 3, min: 30, post: D.d60 }; LABS.g1 = [{ id: 'v1', t: D.d120, items: { bhcg: { v: 52000 }, measles: { v: '陰性' } }, extra: [] }];
+      return yearPlan(m).items.filter(o => /MMR/.test(o.t)).map(o => `${o.why}|${o.when}`).join() }, D);
+    check('產後疫苗：填了生產日期，孕期報告的 β-HCG 偏高不再當成「可能懷孕」：麻疹抗體陰性照一般建議打 MMR（1–2 劑），不是「生產後再打」',
+      /麻疹抗體陰性/.test(VX) && !/可能懷孕/.test(VX) && /1–2 劑/.test(VX) && !/生產後$/.test(VX), VX);
+    // ③ 產後課表：12 週內不排跑步、超慢跑、HIIT、球類、棒式；6 週內、6–12 週各有提醒；超過 12 週恢復
+    const PP = await page.evaluate(D => { const mk = post => ({ id: 'pp', name: '產後', sex: 'f', birth: '1994-01-01', h: 160, w: 60, act: '1.375', goal: 'keep', fit: { lim: [], lvl: 'mid', days: 4, min: 30, like: ['run'], post } }), r = {};
+      for (const [k, d] of Object.entries({ w3: D.d21, w8: D.d56, w13: D.d91 })) { const P = fitPlan(mk(d)); r[k] = { F: P.F.has('post'), W: P.W.filter(w => w.ic === '🤱').map(w => `${w.t}｜${w.d}`).join(), cardio: P.cardio.join(), mv: P.mv.map(x => x.ax).join(), no: P.no.map(x => `${x.k}:${x.why.join('/')}`).join() } }
+      r.fut = fitOf(mk(D.fut)).post; r.bad = fitOf(mk('<b>x</b>')).post; r.ok = fitOf(mk(D.d21)).post === D.d21; return r }, D);
+    check('產後課表（生產日期）：12 週內不排跑步、超慢跑、HIIT、球類、棒式，不能做的寫「產後 12 週內」；6 週內提醒先以散步、凱格爾、腹式呼吸為主（剖腹產照醫師指示），6–12 週提醒跑跳等 12 週後、中線隆起或漏尿先給物理治療師評估；滿 12 週恢復；未來日期、亂填的不採用',
+      PP.w3.F && /產後第 4 週/.test(PP.w3.W) && /凱格爾/.test(PP.w3.W) && /剖腹產照醫師指示/.test(PP.w3.W) && !/\b(run|slowjog|hiit|ball)\b/.test(PP.w3.cardio) && !/plank/.test(PP.w3.mv) && /birddog/.test(PP.w3.mv) && /run:[^,]*產後 12 週內/.test(PP.w3.no)
+        && PP.w8.F && /產後第 9 週/.test(PP.w8.W) && /12 週後/.test(PP.w8.W) && /物理治療師/.test(PP.w8.W) && !PP.w13.F && !PP.w13.W && /run/.test(PP.w13.cardio) && PP.fut === '' && PP.bad === '' && PP.ok, JSON.stringify(PP));
+    // ④ 家人資料 → 運動：女性有「生產日期」欄位（男性沒有）；填了新的生產日期會自動取消「懷孕中」
+    const FM = await page.evaluate(D => { const r = {}; MEM.find(x => x.id === 'g1').fit = { lim: ['preg'], lvl: 'mid', days: 3, min: 30 }; S.set('members', MEM);
+      openMemberEdit('g2'); r.male = !!$('#m-post'); closeSheet(); const g1 = MEM.find(x => x.id === 'g1'), b0 = g1.birth; g1.birth = '1960-01-01'; openMemberEdit('g1'); r.old = !!$('#m-post'); g1.birth = b0; closeSheet(); openMemberEdit('g1'); const i = $('#m-post'); r.has = !!i; r.lbl = i?.labels?.[0]?.textContent || ''; r.max = i?.max; if (i) i.value = D.d21; $('#m-save').click();
+      const f = MEM.find(x => x.id === 'g1').fit; r.post = f.post; r.lim = f.lim.join(); r.F = fitPlan(MEM.find(x => x.id === 'g1')).F.has('post'); return r }, D);
+    check('家人資料 → 運動：女性有「生產日期」欄位（有標籤、不能選未來日期），男性、55 歲以上（沒填過）沒有；填了生產日期存起來、自動取消「懷孕中」，課表跟著改成產後',
+      !FM.male && !FM.old && FM.has && /生產日期/.test(FM.lbl) && FM.max === D.d0 && FM.post === D.d21 && !/preg/.test(FM.lim) && FM.F, JSON.stringify(FM));
+    // ⑤ 同一張表單把女性改成男性（生產日期欄位還在畫面上）：之前填的生產日期不再算數；舊備份裡男性帶生產日期也一樣
+    const SX = await page.evaluate(D => { const r = {}; openMemberEdit('g1'); document.querySelector('#m-sex [data-v="m"]').click(); $('#m-save').click();
+      const g1 = MEM.find(x => x.id === 'g1'), P = fitPlan(g1); r.sex = g1.sex; r.post = fitOf(g1).post; r.F = P.F.has('post'); r.W = P.W.some(w => w.ic === '🤱');
+      r.bak = fitOf({ sex: 'm', fit: { post: D.d21 } }).post; return r }, D);
+    check('家人資料把女性改成男性：之前填的生產日期不再算數（課表沒有產後限制和提醒，影片也不算產後）；舊備份裡男性帶著生產日期也不採用',
+      SX.sex === 'm' && SX.post === '' && !SX.F && !SX.W && SX.bak === '', JSON.stringify(SX));
+    await page.close();
   }
 
   // =============== 7. 版本自動更新（本機 http 伺服器模擬 GitHub Pages） ===============

@@ -1,4 +1,4 @@
-// Kinwell 示範影片（第一版）：匯入影片清單檔或貼 YouTube 網址 → 依每位家人的病史和運動限制推薦 → 按「播放」才載入 YouTube 官方內嵌播放器（隱私強化模式）
+// Kinwell 示範影片（第二版：加專業審核、失效影片自動換、產後依生產日期）：匯入影片清單檔或貼 YouTube 網址 → 依每位家人的病史和運動限制推薦 → 按「播放」才載入 YouTube 官方內嵌播放器（隱私強化模式）
 // 安全：只存 11 碼影片代碼和限長的文字（不認得的欄位丟掉）；網址一律在這裡用影片代碼自己組，匯入檔裡的網址只拿來取影片代碼；文字進畫面一律 esc()
 //       YouTube 的程式只在獨立框架（iframe）裡跑，讀不到 App 的健康資料；播放器網址只帶影片代碼和開始秒數；按「播放」之前不連 YouTube（縮圖預設不載入）
 //       不能關掉網站來源（Referer）：YouTube 拿不到來源會顯示「錯誤 153」播不出來，所以 iframe 用 strict-origin-when-cross-origin（只送網域，不送網址路徑）
@@ -8,25 +8,26 @@ const RID = /^[A-Za-z0-9_-]{11}$/, own = o => k => typeof k === 'string' && Obje
 
 // 主題：名稱、分組、對到 App 的哪個復健主題（REHAB 的代號；L: 開頭＝「運動狀況」勾的不適部位）
 const TOPICS = {
-  walk: ['走路與有氧', '走路・生活', []], core: ['核心與呼吸', '健身', []], abs: ['腹肌訓練', '健身', []],
-  dra: ['產後腹直肌分離', '產後', []], postpartum: ['產後修復', '產後', []],
+  walk: ['走路與有氧', '走路・生活', []], balance: ['平衡與防跌', '走路・生活', []], core: ['核心與呼吸', '健身', []], abs: ['腹肌訓練', '健身', []],
+  strength: ['肌力訓練', '健身', []], osteo: ['骨質疏鬆', '健身', ['osteo']],
+  dra: ['產後腹直肌分離', '產後', ['post1y']], postpartum: ['產後修復', '產後', ['post1y']],
   neck: ['肩頸僵硬・頸痛', '頸肩', ['neck']], cspine: ['頸椎壓迫', '頸肩', ['neck']], posture: ['圓肩駝背', '頸肩', ['neck']],
   impinge: ['肩夾擠', '肩膀', ['L:shoulder']], rc: ['旋轉肌袖', '肩膀', ['L:shoulder']], frozen: ['五十肩', '肩膀', ['frozen']],
   elbow: ['網球肘（手肘外側）', '手肘手腕', ['elbow']], golfer: ['高爾夫球肘（手肘內側）', '手肘手腕', []], cts: ['腕隧道症候群', '手肘手腕', []],
-  dq: ['媽媽手', '手肘手腕', []], trigger: ['板機指', '手肘手腕', []],
-  disc: ['椎間盤突出・坐骨神經痛', '腰背', ['disc']], lbp: ['下背痛', '腰背', ['L:back']],
+  dq: ['媽媽手', '手肘手腕', []], trigger: ['板機指', '手肘手腕', []], ra: ['類風濕性關節炎', '手肘手腕', ['ra']],
+  disc: ['椎間盤突出・坐骨神經痛', '腰背', ['disc']], lbp: ['下背痛', '腰背', ['L:back']], as: ['僵直性脊椎炎', '腰背', ['as']],
   hip: ['髖部（彈響髖、髖屈肌）', '髖', []], fai: ['髖關節夾擠', '髖', []], piriformis: ['梨狀肌', '髖', []], glute: ['臀肌訓練', '髖', []],
   kneeoa: ['退化性膝關節炎', '膝', ['kneeoa']], knee: ['膝蓋痛・膝蓋卡卡', '膝', ['L:knee']], ptend: ['髕骨肌腱炎（跳躍膝）', '膝', ['L:knee']],
   pfps: ['髕股疼痛（跑者膝）', '膝', ['L:knee']], itb: ['髂脛束症候群', '膝', ['L:knee']],
   mtss: ['脛前痛（脛骨內側壓力症候群）', '小腿', []], cecs: ['小腿前側緊繃痛（慢性腔室症候群）', '小腿', []],
-  achilles: ['阿基里斯腱', '足踝', ['achilles']], sprain: ['腳踝扭傷', '足踝', ['L:ankle']], flatfoot: ['扁平足・足弓', '足踝', ['L:ankle']], pf: ['足底筋膜炎', '足踝', ['pf']],
+  achilles: ['阿基里斯腱', '足踝', ['achilles']], sprain: ['腳踝扭傷', '足踝', ['L:ankle']], flatfoot: ['扁平足・足弓', '足踝', ['L:ankle']], pf: ['足底筋膜炎', '足踝', ['pf']], bursitis: ['腳跟滑囊炎', '足踝', ['bursitis']],
   misc: ['未分類', '其他', []]
 };
 const GROUPS = ['走路・生活', '健身', '產後', '頸肩', '肩膀', '手肘手腕', '腰背', '髖', '膝', '小腿', '足踝', '其他'], GEN = ['walk', 'core'];
 // 「不建議」「要注意」用的代號：跟 App 算運動課表的限制同一套（fitPlan 的 F＋病史 condKeys）
 const KEYS = { preg: '懷孕中', post: '產後 12 週內', osteo: '骨質疏鬆', back: '下背痛／椎間盤突出', shoulder: '肩膀不適／五十肩', knee: '膝蓋不適', ankle: '腳踝／足底／跟腱不適',
   heart: '心臟病史', cvr: '冠狀動脈鈣化或中風病史', bp2: '血壓 ≥160/100', old: '65 歲以上', htn: '高血壓', glaucoma: '青光眼', obese: 'BMI ≥30', asthma: '氣喘', new: '運動新手' };
-const LBL = { ...KEYS, post: '產後 12 週內（App 還不知道生產日期，請自己確認）', adv: '進階動作（65 歲以上或運動新手先練入門）' };
+const LBL = { ...KEYS, rvno: '專業審核不採用', postU: '產後 12 週內（還沒填生產日期：家人資料 → 運動填了，App 會自動判斷）', adv: '進階動作（65 歲以上或運動新手先練入門）' };
 const LANG = { 'zh-TW': '中文（台灣）', 'zh-HK': '中文（香港，可能是粵語）', 'zh-CN': '中文（簡體）', ja: '日文', en: '英文', '無講解': '無講解（音樂）' };
 const LS = { 'zh-TW': '中文', 'zh-HK': '香港', 'zh-CN': '簡體', ja: '日文', en: '英文', '無講解': '無講解' };
 const TYPES = ['跟練', '教學', '衛教', '自我檢測', '計時'], LEVELS = ['入門', '中階', '進階'], SRCS = ['醫師', '物理治療師', '醫院', '教練', '媒體', '新聞', '其他'];
@@ -76,6 +77,11 @@ export function fromText(txt) {
   }
   return { list: out, bad };
 }
+// 專業審核紀錄：結果（ok 通過／no 不採用）、職稱、審核人、日期（不能是未來）都要有才算，不採用要寫原因；其他（例如舊檔的「待專業審核」字串）一律當作還沒審核
+const RVS = ['ok', 'no'], HIDE = '（不公開姓名）', okDate = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d)) && d <= ymd(new Date(Date.now() + 864e5));
+function rvOf(r) { if (!r || typeof r !== 'object' || Array.isArray(r)) return null; const s = RVS.includes(r.s) ? r.s : '', t = str(r.t, 60), n = str(r.n, 40), why = str(r.why, 300);
+  return s && t && n && okDate(r.d) && (s === 'ok' || why) ? { s, t, n, pub: r.pub === true, d: r.d, why } : null }
+const rvTxt = v => !v.rv ? '待專業審核（還沒有物理治療師或醫師看過內容）' : `${v.rv.s === 'ok' ? '✅ 通過' : '⛔ 不採用'}：${v.rv.t}${v.rv.pub && v.rv.n !== HIDE ? ' ' + v.rv.n : ''}（${v.rv.d}）${v.rv.why ? '｜' + v.rv.why : ''}`;
 function clean(x) {
   if (!x || typeof x !== 'object' || Array.isArray(x)) return { why: '不是影片資料' };
   let id = typeof x.id === 'string' ? x.id.trim() : '', sh = x.short === true, st = x.start;
@@ -85,7 +91,7 @@ function clean(x) {
     type: TYPES.includes(x.type) ? x.type : '', level: LEVELS.includes(x.level) ? x.level : '', topics: tp.length ? tp : ['misc'], moves: pick(x.moves, own(ANX), 6), cand: pick(x.cand, own(ANX), 6),
     stage: str(x.stage, 80), start: Math.min(36000, Math.max(0, Math.floor(+st) || 0)), avoid: pick(x.avoid, own(KEYS), 12), caution: pick(x.caution, own(KEYS), 12),
     warn: str(x.warn, 200), note: str(x.note, 200), redflags: pick(x.redflags, own(RF), 8), src: SRCS.includes(x.src) ? x.src : '', grade: str(x.grade, 40),
-    checked: /^\d{4}-\d{2}-\d{2}$/.test(String(x.checked)) ? x.checked : '', short: sh } };
+    checked: /^\d{4}-\d{2}-\d{2}$/.test(String(x.checked)) ? x.checked : '', rv: rvOf(x.rv ?? x.review), gone: okDate(x.gone) ? x.gone : '', embed: x.embed !== false, short: sh } };
 }
 export function fromFile(d) {
   const A = Array.isArray(d?.videos) ? d.videos : [], out = [], skip = [], seen = new Set();
@@ -97,8 +103,9 @@ export function fromFile(d) {
 export const load = () => { const v = obj(S.get('vid', null)).videos; return Array.isArray(v) ? v.slice(0, MAXN).map(x => clean(x).v).filter(Boolean) : [] };
 // 整份清單上限 512 KB（字數）：localStorage 跟健康資料共用約 5 MB，影片清單不能把健康資料擠掉
 const save = L => { const d = { v: 1, t: ymd(new Date()), videos: L }; if (JSON.stringify(d).length > MAXB) { toast('影片清單太大（超過 512 KB），沒有存：請少匯入幾支，或先清空舊的清單'); return false } return S.set('vid', d) };
+// 更新同一支影片：檔案沒有審核紀錄就留手機上的（兩邊都有取日期較新的）；手機上標的失效也留著（影片頁可以取消標記）
 function merge(L, add, upd) { const by = new Map(L.map(v => [v.id, v])); let n = 0, u = 0, full = 0;
-  for (const v of add) { if (by.has(v.id)) { if (upd) { by.set(v.id, v); u++ } } else if (by.size < MAXN) { by.set(v.id, v); n++ } else full++ }
+  for (const v of add) { const o = by.get(v.id); if (o) { if (upd) { by.set(v.id, { ...v, rv: v.rv && (!o.rv || v.rv.d >= o.rv.d) ? v.rv : o.rv, gone: v.gone || o.gone }); u++ } } else if (by.size < MAXN) { by.set(v.id, v); n++ } else full++ }
   return { L: [...by.values()], n, u, full } }
 const thumbOn = () => !!S.get('vidThumb', false);
 const embed = v => RID.test(v.id) ? `https://www.youtube-nocookie.com/embed/${v.id}?rel=0&playsinline=1&hl=zh-TW&autoplay=1${v.start ? '&start=' + v.start : ''}` : 'about:blank';
@@ -107,20 +114,23 @@ const watch = v => RID.test(v.id) ? `https://www.youtube.com/watch?v=${v.id}${v.
 // ── 依家人狀況：不建議（avoid 對到）／要注意（caution 對到）／有關（主題或動作對到這位家人的復健主題）
 function ctx(m) { const F = new Set(), mine = new Set();
   try { for (const k of fitPlan(m).F) F.add(k) } catch (e) {} try { for (const k of condKeys(m)) F.add(k) } catch (e) {} try { for (const r of rehabMine(m)) mine.add(r[0]) } catch (e) {}
-  return { F, mine, fem: m?.sex === 'f', name: m?.name || '' } }
+  let po = ''; try { po = fitOf(m).post || '' } catch (e) {}   // 生產日期：12 週內課表已經加上 post（＝不建議）；一年內的產後影片算「跟這位家人有關」
+  if (po && (Date.now() - new Date(po + 'T00:00')) / 6048e5 < 52) mine.add('post1y');
+  return { F, mine, po, fem: m?.sex === 'f', name: m?.name || '' } }
 function judge(v, c) {
   const bad = v.avoid.filter(k => c.F.has(k)), cau = v.caution.filter(k => c.F.has(k) && !bad.includes(k));
-  if (c.fem && v.avoid.includes('post')) cau.push('post');   // 產後：App 還沒有生產日期，女性一律提醒、不能自動排除
+  if (c.fem && !c.po && v.avoid.includes('post')) cau.push('postU');   // 產後：沒填生產日期的女性一律提醒（不能自動排除）；填了就照週數
   if (v.level === '進階' && (c.F.has('old') || c.F.has('new'))) bad.push('adv');
+  if (v.rv?.s === 'no') bad.push('rvno');
   const rel = v.topics.some(t => TOPICS[t][2].some(a => c.mine.has(a))) || v.moves.some(k => REHAB.some(r => c.mine.has(r[0]) && r[2].includes(k)));
-  return { bad, cau, rel };
+  return { bad, cau, rel, gone: !!v.gone };
 }
 const LO = ['zh-TW', 'zh-HK', 'zh-CN', 'ja', 'en', '無講解', ''], LV = ['入門', '中階', '', '進階'];
-const rank = (v, j) => (j.bad.length ? 1000 : 0) + (j.rel ? 0 : 100) + LO.indexOf(v.lang) * 10 + LV.indexOf(v.level);
+const rank = (v, j) => (j.gone ? 2000 : 0) + (j.bad.length ? 1000 : 0) + (j.rel ? 0 : 100) + LO.indexOf(v.lang) * 10 + LV.indexOf(v.level) - (v.rv?.s === 'ok' ? 5 : 0);
 const meta = v => [LS[v.lang], v.type, v.level, v.channel].filter(Boolean).join('・');
-const tags = j => `${j.bad.length ? `<span class="tg bad">不建議：${esc(j.bad.map(k => LBL[k]).join('、'))}</span>` : ''}${j.cau.length ? `<span class="tg warn">要注意：${esc(j.cau.map(k => LBL[k]).join('、'))}</span>` : ''}`;
+const tags = (j, v) => `${j.gone ? '<span class="tg bad">已失效</span>' : ''}${v?.rv?.s === 'ok' ? '<span class="tg">✅ 專業審核通過</span>' : ''}${j.bad.length ? `<span class="tg bad">不建議：${esc(j.bad.map(k => LBL[k]).join('、'))}</span>` : ''}${j.cau.length ? `<span class="tg warn">要注意：${esc(j.cau.map(k => LBL[k]).join('、'))}</span>` : ''}`;
 const thumb = v => thumbOn() ? `<img class="vth" src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" loading="lazy" alt="" referrerpolicy="no-referrer">` : '<span class="vth" aria-hidden="true">▶</span>';
-const row = (v, j) => `<button type="button" class="rec vrow" data-vk="${v.id}">${thumb(v)}<div class="m"><b>${esc(v.name)}</b><small>${esc(meta(v))}</small>${tags(j)}</div><span class="chev">›</span></button>`;
+const row = (v, j) => `<button type="button" class="rec vrow" data-vk="${v.id}">${thumb(v)}<div class="m"><b>${esc(v.name)}</b><small>${esc(meta(v))}</small>${tags(j, v)}</div><span class="chev">›</span></button>`;
 const poster = v => thumbOn() ? `<img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" referrerpolicy="no-referrer"><div class="vph"><b>▶</b>按「播放」才連到 YouTube</div>` : '<div class="vph"><b>▶</b>按「播放」才連到 YouTube</div>';
 const rfBox = ks => ks.length ? `<div class="hl bad vrf"><b>🚑 有下面這些情況，先不要跟著做，請就醫</b>${ks.map(k => `<div class="h4">${esc(RF[k][0])}</div>${RF[k].slice(1).map(t => `<div class="bl">${esc(t)}</div>`).join('')}`).join('')}</div>` : '';
 const rfLine = ks => ks.length ? `<details class="box"><summary>🚑 就醫警訊（${esc(ks.map(k => RF[k][0]).join('、'))}）</summary>${ks.map(k => RF[k].slice(1).map(t => `<div class="bl">${esc(t)}</div>`).join('')).join('')}</details>` : '';
@@ -138,13 +148,13 @@ function css() {
 .vmv{border:1px solid var(--line);border-radius:14px;padding:8px 12px 10px;margin-bottom:8px}.vmv>b{display:block;margin-top:2px}.vmv>small{display:block}.vmv .tg{display:inline-block;margin:5px 4px 0 0;white-space:normal}
 .vact{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.vact .btn{flex:1 1 140px;min-height:44px;margin:0;display:grid;place-items:center;text-decoration:none}.vrf{margin:10px 0}.vrf .h4{margin:10px 0 2px}
 .vdl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:calc(13px*var(--fz));line-height:1.6;margin-top:8px}.vdl dt{color:var(--mute)}.vdl dd{margin:0;min-width:0;overflow-wrap:anywhere}
-#vl-q{width:100%}#vl-q::placeholder,#vm-txt::placeholder{color:var(--mute);opacity:1}`;
+#vl-q{width:100%}.vrv{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}.vrv>b{display:block}.vrv .vno{margin-top:8px}`;
   document.head.appendChild(s);
 }
 function bind() {
   if (ON) return; ON = true;
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-vk],[data-vplay],[data-vgate],[data-vback],[data-vg],[data-vpick],[data-vfold],[data-vdel]'); if (!t || !t.closest('#sheetBody')) return; const d = t.dataset;
+    const t = e.target.closest('[data-vk],[data-vplay],[data-vgate],[data-vback],[data-vg],[data-vpick],[data-vfold],[data-vdel],[data-vgone],[data-vungone],[data-vrv]'); if (!t || !t.closest('#sheetBody')) return; const d = t.dataset;
     if (d.vk) show(d.vk);
     else if (d.vplay) play(d.vplay, t.closest('#an-vid'));
     else if ('vgate' in d) { const g = t.closest('.vmv')?.querySelector('.vgo'); if (!g) return; t.parentElement.hidden = true; g.hidden = false; const rf = g.querySelector('.vrf'); if (rf) { rf.tabIndex = -1; rf.focus() } }
@@ -152,6 +162,9 @@ function bind() {
     else if ('vg' in d) { ST.g = d.vg; document.querySelectorAll('#sheetBody [data-vg]').forEach(b => { const on = b === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) }); body() }
     else if (d.vpick) { const a = $('#an-vid'); if (a) move(a, a.dataset.k, ST.m || me(), d.vpick) }
     else if ('vfold' in d) fold();
+    else if (d.vgone) { const L = load(), x = L.find(v => v.id === d.vgone); if (!x) return; x.gone = ymd(new Date()); if (!save(L)) return; toast('已標記這支播不出來：推薦和跟著做會換別支（影片頁可以取消標記）'); renderFit(); const a = t.closest('#an-vid'); if (a) { fold(); move(a, a.dataset.k, ST.m || me()) } else show(x.id) }
+    else if (d.vungone) { const L = load(), x = L.find(v => v.id === d.vungone); if (!x) return; x.gone = ''; if (save(L)) { toast('已取消標記'); renderFit(); show(x.id) } }
+    else if (d.vrv) rvAct(d.vrv, d.id, t);
     else if (d.vdel && confirm('從影片清單移除這支影片？（之後可以再匯入或貼網址加回來）')) { save(load().filter(v => v.id !== d.vdel)); toast('已從清單移除'); renderFit(); list(ST.m || me(), 1) }
   });
   document.addEventListener('input', e => { if (e.target.id === 'vl-q') { ST.q = e.target.value; clearTimeout(qT); qT = setTimeout(body, 200) } });
@@ -162,6 +175,7 @@ function play(id, inMove) {
   const v = load().find(x => x.id === id), box = inMove ? inMove.querySelector('.vbox') : $('#vd-p'); if (!v || !box) return;
   const nw = unseen(v); if (nw.length) S.set('vidAck', [...new Set([...acks(), ...nw])]);
   box.hidden = false;
+  if (!v.embed) { box.innerHTML = '<div class="vph"><b>↗</b>作者關閉了嵌入播放：請按「在 YouTube 開啟」。</div>'; return }
   if (navigator.onLine === false) { box.innerHTML = '<div class="vph"><b>📵</b>目前沒有網路：影片要連網才能看。<br>下面的重點和跟著做的計數照樣能用。</div>'; return }
   box.innerHTML = `<iframe src="${embed(v)}" title="${esc(v.name)}（YouTube 影片）" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
   const sc = inMove || $('#sheetBody'), rf = sc.querySelector('.vrf'), pb = sc.querySelector(`[data-vplay="${v.id}"]`); if (rf) rf.outerHTML = rfLine(v.redflags); if (pb) pb.textContent = '↻ 從頭播放';
@@ -182,11 +196,14 @@ export function manage(m) {
 <div class="h4">③ 其他</div><div class="row2"><button class="btn ghost" id="vm-exp"${L.length ? '' : ' disabled'}>⬆️ 匯出清單</button><button class="btn danger" id="vm-clr"${L.length ? '' : ' disabled'}>🗑 清空清單</button></div>
 <div class="chips" style="margin-top:10px"><button type="button" class="chip${thumbOn() ? ' on' : ''}" id="vm-th" aria-pressed="${thumbOn()}">🖼 清單顯示影片縮圖</button></div>
 <p class="note">縮圖預設不載入：打開後，看清單時會連到 YouTube 的圖片伺服器。影片清單不是健康資料，存在這支手機，也會放進「完整備份」。App 只存影片代碼，影片在 YouTube、版權屬於原作者。</p>
-${L.length ? '<button class="btn ghost" data-vid="list">看推薦影片</button>' : ''}`);
+<div class="h4">④ 專業審核（給教練、物理治療師、醫師）</div><p class="note" style="margin-top:0">逐支看影片，標「通過」或「不採用」（不採用要寫原因）。有審核人、職稱和日期才顯示「審核通過」；結果可以匯出給家人，家人在上面 ① 選檔案匯入。</p>
+<button class="btn ghost" id="vm-rv"${L.length ? '' : ' disabled'}>🩺 開始審核</button>
+${L.length ? '<button class="btn ghost" data-vid="list" style="margin-top:8px">看推薦影片</button>' : ''}`);
   $('#vm-pick').onclick = () => $('#vm-file').click();
   $('#vm-file').onchange = e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) readFile(f) };
   $('#vm-find').onclick = () => { const r = fromText($('#vm-txt').value); if (!r.list.length) { $('#vm-out').innerHTML = `<div class="hl warn" style="margin-top:10px">沒有找到 YouTube 影片連結${r.bad ? `（有 ${r.bad} 個網址不是單支影片，例如播放清單或頻道）` : ''}。網址要像 https://youtu.be/… 或 https://www.youtube.com/watch?v=…</div>`; return } pasted(r) };
-  $('#vm-exp').onclick = () => shareJSON(JSON.stringify({ app: 'kinwell-videos', v: 1, title: 'Kinwell 影片清單（從 App 匯出）', updated: ymd(new Date()), videos: load() }, null, 1), `kinwell-videos-${ymd(new Date())}.json`);
+  $('#vm-exp').onclick = () => shareJSON(JSON.stringify(listFile(), null, 1), `kinwell-videos-${ymd(new Date())}.json`);
+  $('#vm-rv').onclick = () => review();
   $('#vm-clr').onclick = () => { const n = load().length; if (!confirm(`確定清空影片清單（${n} 支）？之後可以再匯入。`)) return; if (S.set('vid', null)) { toast('影片清單已清空'); renderFit(); manage(me()) } };
   $('#vm-th').onclick = e => { const on = !thumbOn(), b = e.currentTarget; S.set('vidThumb', on); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) };
 }
@@ -194,7 +211,7 @@ function readFile(f) {
   if (f.size > MAXB) return toast(`這個檔案 ${Math.round(f.size / 1024)} KB，超過影片清單上限 512 KB：影片清單檔是 kinwell-videos-….json；備份檔請到「設定 → 資料匯出匯入 → ⬇️ 匯入」`);
   const rd = new FileReader(); rd.onerror = () => toast('讀不到這個檔案：請重新下載後再試');
   rd.onload = () => { const t = String(rd.result); let d = null; try { d = JSON.parse(t) } catch (e) {}
-    if (d && typeof d === 'object') { if (APP_IDS.includes(d.app)) return toast('這是 Kinwell 備份檔，不是影片清單：請到「設定 → 資料匯出匯入 → ⬇️ 匯入」還原'); if (d.app === 'kinwell-videos' || Array.isArray(d.videos)) return take(d) }
+    if (d && typeof d === 'object') { if (APP_IDS.includes(d.app)) return toast('這是 Kinwell 備份檔，不是影片清單：請到「設定 → 資料匯出匯入 → ⬇️ 匯入」還原'); if (d.app === 'kinwell-video-review') return rvTake(d); if (d.app === 'kinwell-videos' || Array.isArray(d.videos)) return take(d) }
     const r = fromText(t); if (!r.list.length) return toast('這個檔案裡沒有找到 YouTube 影片連結：影片清單檔是 kinwell-videos-….json'); pasted(r) };
   rd.readAsText(f);
 }
@@ -208,6 +225,7 @@ ${add.slice(0, 30).map(x => `<div class="bl">${esc(x.name || '未命名影片')}
 }
 // 匯入影片清單檔：先預覽（新增、更新、略過幾支與原因），確認才存；fb＝使用者在「匯入備份」選了影片清單檔
 export function take(d, fb) {
+  if (d?.app === 'kinwell-video-review') return rvTake(d, fb);
   css(); bind(); const { out, skip, ok } = fromFile(d), L = load(), have = new Set(L.map(v => v.id)), nw = out.filter(v => !have.has(v.id)), up = out.length - nw.length, add = Math.min(nw.length, Math.max(0, MAXN - L.length));
   const sk = [...skip, ...(nw.length > add ? [`已經有 ${L.length} 支，超過上限 ${MAXN} 支：${nw.length - add} 支沒有加入`] : [])];
   openSheet(sheetHead('▶ 匯入影片清單', esc(str(d?.title, 40) || '影片清單檔')) + `
@@ -215,7 +233,7 @@ ${fb ? '<div class="hl warn" style="margin-bottom:10px">你在「匯入備份」
 ${ok ? `<div class="hl"><b>新增 ${add} 支</b>、更新 ${up} 支、略過 ${sk.length} 筆</div>` : '<div class="hl bad">這個檔案裡沒有影片清單（videos）：請確認選的是 kinwell-videos-….json。</div>'}
 ${sk.length ? `<details class="box"${out.length ? '' : ' open'}><summary>略過的原因</summary>${sk.slice(0, 60).map(s => `<div class="bl">${esc(s)}</div>`).join('')}${sk.length > 60 ? `<div class="sub">…還有 ${sk.length - 60} 筆</div>` : ''}</details>` : ''}
 ${out.length ? `<details class="box"><summary>看要匯入的影片（${out.length} 支）</summary>${out.slice(0, 100).map(v => `<div class="bl">${esc(v.name)} <span class="sub">${esc(meta(v))}</span></div>`).join('')}</details>` : ''}
-<p class="note">影片都標「待專業審核」。匯入後依每位家人的病史和運動限制推薦；不建議的影片會用紅字標原因。同一支影片（同一個影片代碼）會用檔案裡的內容更新。</p>
+<p class="note">有審核人、職稱和日期的才顯示「審核通過」，其他標「待專業審核」。匯入後依每位家人的病史和運動限制推薦；不建議的影片會用紅字標原因。同一支影片（同一個影片代碼）會用檔案裡的內容更新；這支手機上較新的審核紀錄、標記的失效會留著。</p>
 <button class="btn" id="vt-ok"${add + up ? '' : ' disabled'}>確認匯入</button><button class="btn ghost" data-close style="margin-top:8px">取消</button>`);
   $('#vt-ok').onclick = () => { const r = merge(load(), out, true); if (save(r.L)) { toast(`影片清單已匯入：新增 ${r.n} 支、更新 ${r.u} 支`); renderFit(); manage(me()) } };
 }
@@ -230,7 +248,7 @@ export function list(m, keep) {
 <input type="search" id="vl-q" value="${esc(ST.q)}" placeholder="搜尋：例如 膝蓋、足底、肩頸" aria-label="搜尋影片" enterkeyhint="search" autocomplete="off">
 <div class="chips vgr" role="group" aria-label="依部位看">${['', ...gs].map(g => `<button type="button" class="chip${ST.g === g ? ' on' : ''}" data-vg="${esc(g)}" aria-pressed="${ST.g === g}">${g ? esc(g) : '推薦'}</button>`).join('')}</div>
 <div id="vl-body" aria-live="polite"></div>
-<p class="note">影片內容都還沒有專業審核；影片在 YouTube、版權屬於原作者。按「播放」才連到 YouTube，建議用 Wi-Fi 看。</p><button class="btn ghost" data-vid="set">管理影片清單</button>`);
+<p class="note">${(n => n ? `${n} 支有專業審核紀錄，其餘待專業審核` : '影片內容都還沒有專業審核')(L.filter(v => v.rv).length)}；影片在 YouTube、版權屬於原作者。按「播放」才連到 YouTube，建議用 Wi-Fi 看。</p><button class="btn ghost" data-vid="set">管理影片清單</button>`);
   body();
 }
 function body() {
@@ -242,23 +260,24 @@ function body() {
     el.innerHTML = hit.length ? `<div class="sub" style="margin-top:8px">找到 ${hit.length} 支${hit.some(v => J.get(v.id).bad.length) ? `；紅字＝不建議${esc(c.name)}做` : ''}</div>${hit.map(v => row(v, J.get(v.id))).join('')}` : '<div class="sub" style="margin-top:10px">沒有找到：換個關鍵字，或點上面的部位。</div>';
     return;
   }
-  const rec = S2.filter(v => { const j = J.get(v.id); return j.rel && !j.bad.length }), gen = S2.filter(v => { const j = J.get(v.id); return !j.rel && !j.bad.length && v.topics.some(t => GEN.includes(t)) }), hid = S2.filter(v => J.get(v.id).bad.length).length;
+  const rec = S2.filter(v => { const j = J.get(v.id); return j.rel && !j.bad.length && !j.gone }), gen = S2.filter(v => { const j = J.get(v.id); return !j.rel && !j.bad.length && !j.gone && v.topics.some(t => GEN.includes(t)) }), hid = S2.filter(v => J.get(v.id).bad.length).length, gn = S2.filter(v => J.get(v.id).gone).length;
   el.innerHTML = `<div class="h4">🩹 跟${esc(c.name)}的病史、不舒服的部位有關</div>${rec.length ? rec.map(v => row(v, J.get(v.id))).join('') : `<div class="sub">${esc(c.name)}的病史和「運動狀況」沒有對到的復健主題；可以看下面的，或點上面的部位找。</div>`}
 <div class="h4">🚶 大家都可以做的：走路、核心</div>${gen.length ? gen.map(v => row(v, J.get(v.id))).join('') : '<div class="sub">清單裡沒有這類影片。</div>'}
-${hid ? `<p class="note">有 ${hid} 支不建議${esc(c.name)}做（例如懷孕中、骨質疏鬆不適合的動作），沒放在推薦；點部位或搜尋還看得到，會用紅字標原因。</p>` : ''}`;
+${hid ? `<p class="note">有 ${hid} 支不建議${esc(c.name)}做（例如懷孕中、骨質疏鬆不適合的動作），沒放在推薦；點部位或搜尋還看得到，會用紅字標原因。</p>` : ''}${gn ? `<p class="note">有 ${gn} 支影片已失效（下架、改成私人或播不出來），沒放在推薦。</p>` : ''}`;
 }
 // ── 一支影片：標題、頻道、語言、程度、注意事項、就醫警訊；按「播放」才載入播放器
 function show(id) {
   const v = load().find(x => x.id === id); if (!v) return toast('找不到這支影片：清單可能已經更新');
   const m = ST.m || me(), c = ctx(m), j = judge(v, c), nw = unseen(v), mv = k => ANX[k] ? `<button class="btn ghost sm" data-anim="${k}">跟著做：${esc(ANX[k].n)}</button>` : '';
-  const dl = [['原標題', v.title], ['頻道', v.channel], ['語言', LANG[v.lang]], ['類型', v.type], ['程度', v.level], ['拍攝者', v.src && v.src + '（頻道自稱，沒有查證照）'], ['主題', v.topics.map(t => TOPICS[t][0]).join('、')], ['適用階段', v.stage], ['研究', v.grade], ['開始時間', v.start ? clock(v.start) : ''], ['專業審核', '待專業審核（還沒有物理治療師或醫師看過內容）'], ['連結檢查', v.checked]].filter(x => x[1]);
+  const dl = [['原標題', v.title], ['頻道', v.channel], ['語言', LANG[v.lang]], ['類型', v.type], ['程度', v.level], ['拍攝者', v.src && v.src + '（頻道自稱，沒有查證照）'], ['主題', v.topics.map(t => TOPICS[t][0]).join('、')], ['適用階段', v.stage], ['研究', v.grade], ['開始時間', v.start ? clock(v.start) : ''], ['專業審核', rvTxt(v) + (v.rv ? '（職稱是審核人自填，App 沒有查證照）' : '')], ['失效', v.gone && `${v.gone} 標記`], ['連結檢查', v.checked]].filter(x => x[1]);
   openSheet(sheetHead(esc(v.name), esc(meta(v))) + `<button class="btn ghost sm" data-vback>‹ 回清單</button>
 ${j.bad.length ? `<div class="hl bad" style="margin-top:10px">🚫 ${esc(c.name)}：${esc(j.bad.map(k => LBL[k]).join('、'))}，不建議做這支影片的動作。真的要做，先問醫師或物理治療師。</div>` : ''}
 ${j.cau.length || v.warn ? `<div class="hl warn" style="margin-top:10px">⚠️ ${j.cau.length ? `要注意（${esc(j.cau.map(k => LBL[k]).join('、'))}）` : ''}${j.cau.length && v.warn ? '：' : ''}${esc(v.warn)}</div>` : ''}
+${v.gone ? `<div class="hl bad" style="margin-top:10px">⛔ 這支影片已標記失效（${esc(v.gone)}）：可能下架、改成私人或播不出來；推薦和跟著做會自動換別支。<br><button type="button" class="btn ghost sm" data-vungone="${v.id}" style="margin-top:8px">其實播得出來：取消標記</button></div>${alt(v, c)}` : ''}${v.embed ? '' : '<div class="sub" style="margin-top:8px">作者關閉了嵌入播放：請按「在 YouTube 開啟」。</div>'}
 ${v.short ? '<div class="sub" style="margin-top:8px">直式短片（Shorts）：播放器會左右留黑邊。</div>' : ''}
 ${rfBox(nw)}<div class="vbox" id="vd-p">${poster(v)}</div>
 <div class="vact"><button class="btn" data-vplay="${v.id}">${nw.length ? '我看過警訊，▶ 播放' : '▶ 播放'}</button><a class="btn ghost" href="${watch(v)}" target="_blank" rel="noopener noreferrer">在 YouTube 開啟</a></div>
-<p class="note">按「播放」才連到 YouTube（隱私強化模式，網址只有影片代碼，不帶你的任何資料）。一支 10 分鐘的影片大約用掉幾十到一百多 MB，建議用 Wi-Fi 看。播放器有問題時，按「在 YouTube 開啟」。</p>
+<p class="note">按「播放」才連到 YouTube（隱私強化模式，網址只有影片代碼，不帶你的任何資料）。一支 10 分鐘的影片大約用掉幾十到一百多 MB，建議用 Wi-Fi 看。播放器有問題時，按「在 YouTube 開啟」。</p>${v.gone ? '' : `<button type="button" class="btn ghost sm" data-vgone="${v.id}">播不出來？標記失效</button>`}
 ${nw.length ? '' : rfLine(v.redflags)}
 ${v.lang === 'en' ? '<div class="sub" style="margin-top:8px">英文影片：播放器的字幕設定如果有「自動翻譯」，可以選中文（不是每支都有字幕）。</div>' : ''}
 ${v.moves.length ? `<div class="h4">App 的動作（跟著做會數次數、記痛感）</div><div class="chips">${v.moves.map(mv).join('')}</div>${v.lang === 'en' ? v.moves.filter(k => ANX[k]).map(k => `<div class="h4">${esc(ANX[k].n)}：做對的重點</div>${ANX[k].cue.map(t => `<div class="bl">${esc(t)}</div>`).join('')}`).join('') : ''}` : ''}
@@ -269,17 +288,68 @@ ${v.note ? `<div class="sub" style="margin-top:10px">${esc(v.note)}</div>` : ''}
 ${v.topics[0] === 'misc' ? `<label for="vd-top">放在哪個部位</label><select id="vd-top" data-vtop="${v.id}">${Object.entries(TOPICS).map(([k, [n, gp]]) => `<option value="${k}"${k === 'misc' ? ' selected' : ''}>${esc(gp === '其他' ? n : gp + '：' + n)}</option>`).join('')}</select>` : ''}
 <button class="btn ghost" data-vdel="${v.id}" style="margin-top:14px">🗑 從清單移除這支</button>`);
 }
+const alt = (v, c) => { const A = load().filter(x => x.id !== v.id && !x.gone && x.topics.some(t => v.topics.includes(t))).map(x => [x, judge(x, c)]).filter(([, j]) => !j.bad.length).sort((a, b) => rank(...a) - rank(...b)).slice(0, 3);
+  return A.length ? `<div class="h4">同主題的其他影片</div>${A.map(([x, j]) => row(x, j)).join('')}` : '' };
 // ── 跟著做視窗上方：這個動作的示範影片（確定對到的排前面；可能相關的標待審核）；播放時暫停 App 的語音報數，收起影片就恢復
 export function move(el, k, m, pickId) {
-  if (!el) return; css(); bind(); ST.m = m; const c = ctx(m), L = load(), sure = L.filter(v => v.moves.includes(k)), maybe = L.filter(v => !v.moves.includes(k) && v.cand.includes(k));
+  if (!el) return; css(); bind(); ST.m = m; const c = ctx(m), L = load(), sure = L.filter(v => !v.gone && v.moves.includes(k)), maybe = L.filter(v => !v.gone && !v.moves.includes(k) && v.cand.includes(k));
   el.dataset.k = k; VO.hush = 0;
-  if (!sure.length && !maybe.length) { el.innerHTML = '<div class="sub">這個動作還沒有示範影片：照下面的重點跟著做。</div>'; return }
+  if (!sure.length && !maybe.length) { el.innerHTML = `<div class="sub">${L.some(v => v.moves.includes(k) || v.cand.includes(k)) ? '這個動作的示範影片都標記失效了' : '這個動作還沒有示範影片'}：照下面的重點跟著做。</div>`; return }
   const all = [...sure, ...maybe].map(v => [v, judge(v, c)]).sort((a, b) => (a[1].bad.length - b[1].bad.length) || (sure.includes(b[0]) - sure.includes(a[0])) || rank(a[0], a[1]) - rank(b[0], b[1]));
   const [v, j] = all.find(x => x[0].id === pickId) || all[0], isMaybe = !sure.includes(v), nw = unseen(v); el.dataset.v = v.id;
   const act = t => `<div class="vact"><button class="btn" data-vplay="${v.id}">${t}</button><a class="btn ghost" href="${watch(v)}" target="_blank" rel="noopener noreferrer">在 YouTube 開啟</a></div>`;
-  el.innerHTML = `<div class="vmv"><b><span aria-hidden="true">📺 </span>${esc(v.name)}</b><small class="sub">${esc(meta(v))}</small>${tags(j)}${isMaybe ? '<span class="tg mute">可能相關：內容不一定跟這個動作一樣（待審核）</span>' : ''}
+  el.innerHTML = `<div class="vmv"><b><span aria-hidden="true">📺 </span>${esc(v.name)}</b><small class="sub">${esc(meta(v))}</small>${tags(j, v)}${isMaybe ? '<span class="tg mute">可能相關：內容不一定跟這個動作一樣（待審核）</span>' : ''}
 ${j.bad.length ? `<div class="hl bad" style="margin-top:8px">🚫 不建議${esc(c.name)}做這支影片的動作，先問醫師或物理治療師。</div>` : ''}${v.warn ? `<div class="sub" style="margin-top:6px">⚠️ ${esc(v.warn)}</div>` : ''}
 ${nw.length ? `<div class="vact"><button type="button" class="btn" data-vgate>▶ 播放示範影片</button></div><div class="vgo" hidden>${rfBox(nw)}${act('我看過警訊，▶ 播放')}</div>` : act('▶ 播放示範影片')}
-<div class="vbox" hidden></div><div class="vhint sub" style="margin-top:8px" hidden>影片播放時，App 的語音報數先暫停。<button type="button" class="btn ghost sm" data-vfold style="margin-left:6px">收起影片</button></div>
+<div class="vbox" hidden></div><div class="vhint sub" style="margin-top:8px" hidden>影片播放時，App 的語音報數先暫停。<button type="button" class="btn ghost sm" data-vfold style="margin-left:6px">收起影片</button><button type="button" class="btn ghost sm" data-vgone="${v.id}" style="margin-left:6px">播不出來？換一支</button></div>
 ${nw.length ? '' : rfLine(v.redflags)}${all.length > 1 ? `<div class="chips" style="margin-top:8px" role="group" aria-label="其他示範影片">${all.filter(x => x[0] !== v).slice(0, 6).map(([x, jx]) => `<button type="button" class="chip" data-vpick="${x.id}">${jx.bad.length ? '🚫 ' : ''}${esc(x.name)}</button>`).join('')}</div>` : ''}</div>`;
+}
+
+// ── 專業審核：審核人（姓名、職稱、要不要公開姓名）只記在這支手機；逐支標通過／不採用（要寫原因）；匯出審核結果給家人匯入
+export const listFile = () => ({ app: 'kinwell-videos', v: 1, title: 'Kinwell 影片清單（從 App 匯出）', updated: ymd(new Date()), videos: load().map(v => v.rv && !v.rv.pub ? { ...v, rv: { ...v.rv, n: HIDE } } : v) });
+const rvMe = () => { const o = obj(S.get('vidRvMe', null)); return { n: str(o.n, 40), t: str(o.t, 60), pub: o.pub === true } };
+const rvRow = v => `<div class="vrv" data-id="${v.id}"><b>${esc(v.name)}</b><small class="sub">${esc(meta(v))}</small><div class="sub vst">${esc(rvTxt(v))}</div>
+<div class="vact"><a class="btn ghost" href="${watch(v)}" target="_blank" rel="noopener noreferrer">在 YouTube 看</a><button type="button" class="btn" data-vrv="ok" data-id="${v.id}">✅ 通過</button><button type="button" class="btn danger" data-vrv="no" data-id="${v.id}">⛔ 不採用</button></div>
+<div class="vno" hidden><label for="vr-w-${v.id}">不採用的原因（必填）</label><input id="vr-w-${v.id}" maxlength="300" autocomplete="off"><button type="button" class="btn danger" data-vrv="nook" data-id="${v.id}" style="margin-top:8px">確定不採用</button></div></div>`;
+export function review() {
+  css(); bind(); const L = load(), me2 = rvMe(); if (!L.length) return manage(me());
+  openSheet(sheetHead('🩺 專業審核影片', `${L.length} 支・已審 ${L.filter(v => v.rv).length} 支・結果存在這支手機`) + `
+<p class="note" style="margin-top:0">給教練、物理治療師、醫師：逐支在 YouTube 看內容，標「通過」或「不採用」（要寫原因）。App 會顯示審核人職稱和日期；不採用的影片不會推薦給家人。</p>
+<label for="vr-n">審核人姓名</label><input id="vr-n" value="${esc(me2.n)}" maxlength="40" autocomplete="name">
+<label for="vr-t">職稱或資格（例如 物理治療師）</label><input id="vr-t" value="${esc(me2.t)}" maxlength="60" autocomplete="organization-title">
+<div class="chips" style="margin-top:10px"><button type="button" class="chip${me2.pub ? ' on' : ''}" id="vr-pub" aria-pressed="${me2.pub}">同意在 App 顯示我的姓名</button></div>
+<p class="note">沒同意時，畫面、匯出的審核結果和影片清單都只顯示職稱。App 沒辦法查證照：家人看到的是你自己填的職稱。</p>
+<div class="row2"><button class="btn" id="vr-exp">📤 匯出審核結果</button><button class="btn ghost" data-vid="set">‹ 回影片清單</button></div>
+<div class="h4">影片</div><div id="vr-list">${L.map(rvRow).join('')}</div>`);
+  const keep = () => { const o = { n: str($('#vr-n').value, 40), t: str($('#vr-t').value, 60), pub: $('#vr-pub').classList.contains('on') }; S.set('vidRvMe', o); return o };
+  $('#vr-n').onchange = $('#vr-t').onchange = keep;
+  $('#vr-pub').onclick = e => { const b = e.currentTarget, on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); keep() };
+  $('#vr-exp').onclick = () => { const o = keep(), F = rvFile(o); if (!o.n || !o.t) return toast('先填審核人姓名和職稱或資格'); if (!F.items.length) return toast('還沒有你審核的影片：先在下面標「通過」或「不採用」'); shareJSON(JSON.stringify(F, null, 1), `kinwell-video-review-${F.date}.json`) };
+}
+// 審核結果檔：只含這位審核人標的影片；沒同意公開姓名時只放職稱（檔案可能被轉傳）
+export const rvFile = o => ({ app: 'kinwell-video-review', v: 1, reviewer: { name: o.pub ? o.n : HIDE, title: o.t, publish: o.pub }, date: ymd(new Date()), items: load().filter(v => v.rv && v.rv.n === o.n && v.rv.t === o.t).map(v => ({ id: v.id, name: v.name, s: v.rv.s, why: v.rv.why })) });
+function rvAct(a, id, t) {
+  const row = t.closest('.vrv'); if (!row) return;
+  if (a === 'no') { const b = row.querySelector('.vno'); b.hidden = false; b.querySelector('input').focus(); return }
+  const o = { n: str($('#vr-n')?.value, 40), t: str($('#vr-t')?.value, 60), pub: !!$('#vr-pub')?.classList.contains('on') }; S.set('vidRvMe', o);
+  if (!o.n || !o.t) { toast('先填審核人姓名和職稱或資格'); $(o.n ? '#vr-t' : '#vr-n')?.focus(); return }
+  const why = a === 'nook' ? str(row.querySelector('.vno input')?.value, 300) : '';
+  if (a === 'nook' && !why) { toast('請寫不採用的原因'); row.querySelector('.vno input')?.focus(); return }
+  const L = load(), v = L.find(x => x.id === id); if (!v) return;
+  v.rv = { s: a === 'ok' ? 'ok' : 'no', t: o.t, n: o.n, pub: o.pub, d: ymd(new Date()), why }; if (!save(L)) return;
+  row.querySelector('.vst').textContent = rvTxt(v); row.querySelector('.vno').hidden = true; toast(a === 'ok' ? '已標「通過」' : '已標「不採用」'); renderFit();
+}
+// 匯入審核結果：先預覽（通過、不採用、略過與原因），確認才套用；檔案缺審核人、職稱或日期就整份不套用
+function rvTake(d, fb) {
+  css(); bind(); const r = obj(d?.reviewer), n = str(r.name, 40), t = str(r.title, 60), pub = r.publish === true, err = [], ok = [], skip = [], L = load(), by = new Map(L.map(v => [v.id, v])), A = Array.isArray(d?.items) ? d.items : [];
+  if (!n) err.push('檔案裡沒有審核人的姓名'); if (!t) err.push('檔案裡沒有審核人的職稱或資格'); if (!okDate(d?.date)) err.push('審核日期不正確'); if (!A.length) err.push('檔案裡沒有任何影片的審核結果');
+  for (const it of A.slice(0, MAXN)) { const v = by.get(typeof it?.id === 'string' ? it.id : ''), s = RVS.includes(it?.s) ? it.s : '', why = str(it?.why, 300);
+    if (!v) skip.push(`${str(it?.name, 40) || str(it?.id, 20) || '不明的影片'}：這支手機的清單裡沒有`); else if (!s) skip.push(`${v.name}：審核結果不正確`); else if (s === 'no' && !why) skip.push(`${v.name}：選了不採用但沒寫原因`); else if (v.rv && v.rv.d > d.date) skip.push(`${v.name}：這支手機有比較新的審核紀錄（${v.rv.d}）`); else ok.push({ id: v.id, s, why }) }
+  openSheet(sheetHead('🩺 匯入專業審核結果', esc(t ? `${t}${pub ? ' ' + n : ''}・${str(d?.date, 10)}` : '審核結果檔')) + `
+${fb ? '<div class="hl warn" style="margin-bottom:10px">你在「匯入備份」選了影片審核結果：已改成匯入審核結果，健康資料不受影響。</div>' : ''}
+${err.length ? `<div class="hl bad">${err.map(esc).join('<br>')}<br>整份沒有套用：請審核的人在 App 重新按「匯出審核結果」。</div>` : `<div class="hl"><b>通過 ${ok.filter(x => x.s === 'ok').length} 支</b>、不採用 ${ok.filter(x => x.s === 'no').length} 支、略過 ${skip.length} 筆</div>`}
+${skip.length ? `<details class="box"><summary>略過的原因</summary>${skip.slice(0, 60).map(x => `<div class="bl">${esc(x)}</div>`).join('')}</details>` : ''}
+<p class="note">套用後顯示審核人職稱和日期${pub ? '、姓名' : '（審核人沒同意公開姓名，只顯示職稱）'}；不採用的影片不會推薦。</p>
+<button class="btn" id="vr-ok"${err.length || !ok.length ? ' disabled' : ''}>確認套用</button><button class="btn ghost" data-close style="margin-top:8px">取消</button>`);
+  $('#vr-ok').onclick = () => { const L2 = load(), m2 = new Map(L2.map(v => [v.id, v])); let k = 0; for (const x of ok) { const v = m2.get(x.id); if (v) { v.rv = { s: x.s, t, n, pub, d: d.date, why: x.why }; k++ } } if (save(L2)) { toast(`已套用 ${k} 支影片的審核結果`); renderFit(); manage(me()) } };
 }
