@@ -3305,35 +3305,55 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
         && !/毛巾拉一/.test(K2.rec) && /毛巾拉二/.test(K2.rec) && /有 1 支影片已失效/.test(K2.rec) && /毛巾拉一[^▶]*已失效/.test(K2.all) && /已標記失效/.test(K2.d1) && /同主題的其他影片/.test(K2.d1) && /kkkkkkkkk04/.test(K2.alt) && !/kkkkkkkkk01/.test(K2.alt)
         && K2.g1 === '' && !/已標記失效/.test(K2.d1b) && K2.mark && K2.g4 === '' && K2.e5 === true && K2.e3 === false && /作者關閉了嵌入播放/.test(K2.d3) && /作者關閉了嵌入播放/.test(K2.box3) && !K2.iframe3,
       JSON.stringify({ K1, K1yt, yt: yt.length, K2: { ...K2, rec: K2.rec.slice(0, 300), all: K2.all.slice(0, 300), d1: K2.d1.slice(0, 300), d1b: K2.d1b.slice(0, 120), d3: K2.d3.slice(0, 200) } }).slice(0, 2500));
-    // ⑫b 選錯檔案（例如整理影片用的 .md 文字檔）或貼網址加進來的影片沒有分類：先警告「不是影片清單檔」（結果顯示在剛按的按鈕下面），可以改選或照樣加入；推薦和跟著做說清楚為什麼沒有、要怎麼做（不再誤說病史沒對到）；匯入整理好的清單後，同一支影片換成整理好的資料
+    // ⑫b 選錯檔案（例如整理影片用的 .md 文字檔）或貼網址加進來的影片沒有分類：① 選到文字檔先警告「不是影片清單檔」（結果顯示在剛按的按鈕下面），可以改選或照樣加入；推薦頁和跟著做說清楚原因，並就地「匯入整理好的影片清單」（選錯檔留在原畫面說清楚）；匯入時可以一起移除沒分類的舊影片（預設勾），匯入完回到原畫面（跟著做保留組數）；同一支影片換成整理好的資料
     await page.evaluate(() => { S.set('vid', null); closeSheet(); $('#sheetBody').innerHTML = ''; ACT = 'p'; S.set('active', 'p'); renderAll(); vidGo('manage', me()) }); await page.waitForSelector('#vm-file', { state: 'attached' });
     const md = '# 影片清單整理\n## 足底筋膜炎\n- 毛巾拉足底 https://youtu.be/uuuuuuuuu01\n- 踩球放鬆 https://www.youtube.com/watch?v=uuuuuuuuu02\n## 走路\nhttps://youtu.be/uuuuuuuuu03\n';
     await page.setInputFiles('#vm-file', { name: '影片清單整理版.md', mimeType: 'text/markdown', buffer: Buffer.from(md) }); await page.waitForSelector('#vm-add');
     const U0 = await page.evaluate(() => ({ txt: $('#sheetBody').textContent, warn: $('#vm-fout .hl.warn')?.textContent || '', re: !!$('#vm-fout #vm-repick'), add: $('#vm-add').textContent, saved: vidL().length, out: $('#vm-out').textContent }));
     await page.click('#vm-add'); await page.waitForTimeout(150);
     const U1 = await page.evaluate(async () => { const r = { n: vidL().length, tp: vidL().map(v => v.topics.join()).join() }, wait = async f => { for (let i = 0; i < 40 && !f(); i++) await new Promise(ok => setTimeout(ok, 50)) };
-      closeSheet(); $('#sheetBody').innerHTML = ''; vidGo('list', me()); await wait(() => $('#vl-body')?.textContent); r.rec = $('#vl-body').textContent; r.top = !!$('#vl-body .hl.warn'); closeSheet();
-      openAnim('towelst'); await wait(() => /動作/.test($('#an-vid')?.textContent || '')); r.mv = $('#an-vid').textContent; r.set = !!$('#an-vid [data-vid="set"]');
-      $('#an-vid [data-vid="set"]')?.click(); await wait(() => $('#vm-pick')); r.mg = !!$('#vm-pick'); if (!r.mg) { vidGo('manage', me()); await wait(() => $('#vm-txt')) } return r });
+      closeSheet(); $('#sheetBody').innerHTML = ''; vidGo('list', me()); await wait(() => $('#vl-body')?.textContent); r.rec = $('#vl-body').textContent; r.top = !!$('#vl-body .hl.warn'); r.pk = !!$('#vl-body .hl.warn [data-vpickf]') && !!$('#vl-body input[data-vfile="list"]'); closeSheet();
+      openAnim('towelst', undefined, 3); await wait(() => /動作/.test($('#an-vid')?.textContent || '')); r.mv = $('#an-vid').textContent; r.pk2 = !!$('#an-vid [data-vpickf]') && !!$('#an-vid input[data-vfile="move"]'); return r });
+    // 跟著做就地選檔：選到 .md → 說「不是影片清單檔」、留在跟著做；選對的清單 → 預覽（一起移除沒分類的舊影片，預設勾；這裡取消勾）→ 確認後回到同一個動作（組數不變）
+    const cur = { app: 'kinwell-videos', v: 1, title: '整理好的清單', videos: [V('uuuuuuuuu01', { name: '毛巾拉足底（整理好）', topics: ['pf'], moves: ['ballroll'] })] };
+    let U1b = {}, U3 = {}, U3b = {};
+    if (U1.pk2) {
+      await page.setInputFiles('#an-vid input[data-vfile="move"]', { name: '影片清單整理版.md', mimeType: 'text/markdown', buffer: Buffer.from(md) }); await page.waitForTimeout(200);
+      U1b = await page.evaluate(() => ({ toast: $('#toast').textContent, still: !!$('#an-vid'), n: vidL().length }));
+      await page.setInputFiles('#an-vid input[data-vfile="move"]', { name: 'kinwell-videos-cur.json', mimeType: 'application/json', buffer: buf(cur) }); await page.waitForSelector('#vt-ok');
+      U3 = await page.evaluate(() => ({ txt: $('#sheetBody').textContent, junk: $('#vt-junk')?.checked, lab: $('#vt-junk')?.closest('label')?.textContent || '' }));
+      if (U3.junk) await page.uncheck('#vt-junk'); await page.click('#vt-ok'); await page.waitForFunction(() => /這個動作/.test(document.querySelector('#an-vid')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
+      U3b = await page.evaluate(() => ({ head: $('#sheetBody').textContent.slice(0, 80), mv: $('#an-vid')?.textContent || '', n: vidL().length, toast: $('#toast').textContent }));
+    }
+    await page.evaluate(() => { closeSheet(); $('#sheetBody').innerHTML = ''; vidGo('manage', me()) }); await page.waitForSelector('#vm-txt');
     await page.fill('#vm-txt', '肩頸放鬆 https://youtu.be/uuuuuuuuu04'); await page.click('#vm-find'); await page.waitForSelector('#vm-out #vm-add');
     const U2 = await page.evaluate(() => $('#vm-out').textContent);
-    const cur = { app: 'kinwell-videos', v: 1, title: '整理好的清單', videos: [V('uuuuuuuuu01', { name: '毛巾拉足底（整理好）', topics: ['pf'], moves: ['ballroll'] })] };
-    await page.setInputFiles('#vm-file', { name: 'kinwell-videos-cur.json', mimeType: 'application/json', buffer: buf(cur) }); await page.waitForSelector('#vt-ok');
-    const U3 = await page.evaluate(() => $('#sheetBody').textContent); await page.click('#vt-ok'); await page.waitForTimeout(150);
     const U4 = await page.evaluate(async () => { const g = id => vidL().find(v => v.id === id) || {}, r = { t1: g('uuuuuuuuu01').topics?.join(), m1: g('uuuuuuuuu01').moves?.join(), n: vidL().length }, wait = async f => { for (let i = 0; i < 40 && !f(); i++) await new Promise(ok => setTimeout(ok, 50)) };
       const lst = async id => { closeSheet(); $('#sheetBody').innerHTML = ''; ACT = id; S.set('active', id); renderAll(); vidGo('list', me()); await wait(() => $('#vl-body')?.textContent); return $('#vl-body').textContent };
       r.p = await lst('p'); r.o = await lst('o'); r.y = await lst('y'); closeSheet();
-      ACT = 'p'; S.set('active', 'p'); renderAll(); openAnim('towelst'); await wait(() => /動作/.test($('#an-vid')?.textContent || '')); r.mv = $('#an-vid').textContent; r.set = !!$('#an-vid [data-vid="set"]'); closeSheet();
+      ACT = 'p'; S.set('active', 'p'); renderAll(); openAnim('towelst'); await wait(() => /動作/.test($('#an-vid')?.textContent || '')); r.mv = $('#an-vid').textContent; r.pk = !!$('#an-vid [data-vpickf]'); closeSheet();
       S.set('vid', { v: 1, videos: [{ id: 'uuuuuuuuu05', name: '足底跳躍訓練', topics: ['pf'], moves: [], cand: [], avoid: ['preg'], caution: [], redflags: [] }] }); r.bad = await lst('p'); closeSheet(); return r });
-    check('選錯檔案或貼網址加進來的影片沒有分類：選了 .md 文字檔 → 在剛按的按鈕下面警告「這不是影片清單檔」、說會少掉推薦和跟著做、給「改選影片清單檔」，照樣加入要再按一次（標明沒有分類）；全部沒分類時推薦頁說原因和做法（不再誤說病史沒對到）、跟著做說「都沒有標是哪個動作」並給「管理影片清單」；貼網址的預覽也說明；匯入整理好的清單後同一支換成整理好的資料，推薦出現、另外說明還有幾支沒分類；有復健主題但清單沒有相關影片時列出主題名稱、相關影片都不建議做時照實說；清單有標動作、只是沒有這個動作時照實說',
+    // 推薦頁就地選檔：全部沒分類 → 按「匯入整理好的影片清單」→ 預覽預設勾「一起移除」→ 確認後回到推薦頁，只剩整理好的
+    await page.evaluate(() => { S.set('vid', { v: 1, videos: ['uuuuuuuuu01', 'uuuuuuuuu02', 'uuuuuuuuu03'].map(id => ({ id, name: '貼的' + id.slice(-2), topics: ['misc'] })) }); closeSheet(); $('#sheetBody').innerHTML = ''; ACT = 'p'; S.set('active', 'p'); renderAll(); vidGo('list', me()) });
+    await page.waitForSelector('#vl-body', { state: 'attached' }); await page.waitForTimeout(150); let U5 = {}, U6 = {};
+    if (await page.$('#vl-body input[data-vfile="list"]')) {
+      await page.setInputFiles('#vl-body input[data-vfile="list"]', { name: 'kinwell-videos-cur.json', mimeType: 'application/json', buffer: buf(cur) }); await page.waitForSelector('#vt-ok');
+      U5 = await page.evaluate(() => ({ junk: $('#vt-junk')?.checked, lab: $('#vt-junk')?.closest('label')?.textContent || '' }));
+      await page.click('#vt-ok'); await page.waitForSelector('#vl-body .vrow', { timeout: 5000 }).catch(() => {});
+      U6 = await page.evaluate(() => ({ ids: vidL().map(v => v.id).join(), rec: $('#vl-body')?.textContent || '', toast: $('#toast').textContent, g: document.querySelector('#sheetBody [data-vg].on')?.textContent || '' }));
+    }
+    await page.evaluate(() => closeSheet());
+    check('選錯檔案或貼網址加進來的影片沒有分類：① 選了 .md 文字檔 → 在剛按的按鈕下面警告「這不是影片清單檔」、說會少掉推薦和跟著做、給「改選影片清單檔」，照樣加入要再按一次（標明沒有分類）；全部沒分類時推薦頁說原因（不再誤說病史沒對到）、跟著做說「沒有對應的動作」，兩邊都能就地「匯入整理好的影片清單」：選到 .md 說「不是影片清單檔」並留在原畫面；選對的清單先預覽，「一起移除沒分類的舊影片」預設勾，確認後回到原畫面（跟著做組數不變、推薦頁回到推薦）；貼網址的預覽也說明；同一支換成整理好的資料，另外說明還有幾支沒分類；有復健主題但清單沒有相關影片時列出主題名稱、相關影片都不建議做時照實說；清單有標動作、只是沒有這個動作時照實說',
       /找到 3 支/.test(U0.txt) && /這不是影片清單檔/.test(U0.warn) && /影片清單整理版\.md/.test(U0.warn) && /推薦/.test(U0.warn) && /跟著做/.test(U0.warn) && /kinwell-videos/.test(U0.warn) && U0.re && /還是加入這 3 支（沒有分類）/.test(U0.add) && U0.saved === 0 && U0.out === ''
-        && U1.n === 3 && U1.tp === 'misc,misc,misc' && U1.top && /3 支影片都沒有分類/.test(U1.rec) && /其他/.test(U1.rec) && /kinwell-videos/.test(U1.rec) && !/沒有對到的復健主題/.test(U1.rec)
-        && /3 支都沒有標是哪個動作/.test(U1.mv) && /kinwell-videos/.test(U1.mv) && U1.set && U1.mg
-        && /跟著做配不到/.test(U2) && /推薦/.test(U2) && /先問醫師或物理治療師/.test(U2) && !/不是影片清單檔/.test(U2)
-        && /新增 0 支、更新 1 支/.test(U3) && U4.t1 === 'pf' && U4.m1 === 'ballroll' && U4.n === 3
-        && /毛巾拉足底（整理好）/.test(U4.p) && /有 2 支影片沒有分類/.test(U4.p) && /清單裡還沒有跟骨鬆的復健主題（骨質疏鬆）有關的影片/.test(U4.o) && /一般的病史和「運動狀況」沒有對到的復健主題/.test(U4.y)
-        && /影片清單裡還沒有這個動作的示範影片/.test(U4.mv) && !U4.set && /跟孕媽的復健主題（足底筋膜炎）有關的影片都不建議孕媽做或已失效/.test(U4.bad) && /有 1 支不建議孕媽做/.test(U4.bad) && !/清單裡還沒有跟/.test(U4.bad),
-      JSON.stringify({ U0: { ...U0, txt: U0.txt.slice(0, 120) }, U1: { ...U1, rec: U1.rec.slice(0, 300) }, U2: U2.slice(0, 300), U3: U3.slice(0, 120), U4: { ...U4, p: U4.p.slice(0, 300), o: U4.o.slice(0, 200), y: U4.y.slice(0, 200), bad: (U4.bad || '').slice(0, 300) } }).slice(0, 2500));
+        && U1.n === 3 && U1.tp === 'misc,misc,misc' && U1.top && U1.pk && /這 3 支影片沒有分類/.test(U1.rec) && /其他/.test(U1.rec) && /kinwell-videos/.test(U1.rec) && !/沒有對到的復健主題/.test(U1.rec) && /清單裡的 3 支影片都沒有對應的動作/.test(U1.mv) && U1.pk2
+        && /這不是影片清單檔（影片清單整理版\.md）/.test(U1b.toast) && U1b.still && U1b.n === 3
+        && /新增 0 支、更新 1 支/.test(U3.txt) && U3.junk === true && /一起移除 2 支沒有分類的舊影片/.test(U3.lab)
+        && /坐姿毛巾拉足底/.test(U3b.head) && /× 3 組/.test(U3b.head) && /清單裡還沒有這個動作的示範影片/.test(U3b.mv) && U3b.n === 3 && /新增 0 支、更新 1 支/.test(U3b.toast) && !/移除/.test(U3b.toast)
+        && /不會出現在跟著做/.test(U2) && /推薦/.test(U2) && /先問醫師或物理治療師/.test(U2) && !/不是影片清單檔/.test(U2)
+        && U4.t1 === 'pf' && U4.m1 === 'ballroll' && U4.n === 3 && /毛巾拉足底（整理好）/.test(U4.p) && /有 2 支影片沒有分類/.test(U4.p) && /清單裡還沒有跟骨鬆的復健主題（骨質疏鬆）有關的影片/.test(U4.o) && /一般的病史和「運動狀況」沒有對到的復健主題/.test(U4.y)
+        && /清單裡還沒有這個動作的示範影片/.test(U4.mv) && !U4.pk && /跟孕媽的復健主題（足底筋膜炎）有關的影片都不建議孕媽做或已失效/.test(U4.bad) && /有 1 支不建議孕媽做/.test(U4.bad) && !/清單裡還沒有跟/.test(U4.bad)
+        && U5.junk === true && /一起移除 2 支沒有分類的舊影片/.test(U5.lab) && U6.ids === 'uuuuuuuuu01' && /毛巾拉足底（整理好）/.test(U6.rec) && /移除 2 支沒有分類的/.test(U6.toast) && U6.g === '推薦',
+      JSON.stringify({ U0: { ...U0, txt: U0.txt.slice(0, 80) }, U1: { ...U1, rec: U1.rec.slice(0, 200) }, U1b, U3: { ...U3, txt: (U3.txt || '').slice(0, 120) }, U3b, U2: U2.slice(0, 200), U4: { ...U4, p: U4.p.slice(0, 200), o: U4.o.slice(0, 160), y: U4.y.slice(0, 160), bad: (U4.bad || '').slice(0, 200) }, U5, U6: { ...U6, rec: (U6.rec || '').slice(0, 160) } }).slice(0, 3000));
     await page.close(); await ctx.unroute(YT); srv9.close();
     // ⑬ 影片檢查程式（tools/check-videos.js，在本機跑；這裡用假的 YouTube 回應，不連外網）：一次只問一支、每支間隔、失敗指數退避（429 照 Retry-After）、重試完略過；404＝下架標 gone、401／403＝作者關閉嵌入標 embed:false、200 更新檢查日期（下架又回來就取消 gone）；只連 YouTube oEmbed、帶通用的程式名稱；連續 3 支查不到就停；輸出另存、不覆蓋原檔
     {

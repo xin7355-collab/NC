@@ -1481,7 +1481,7 @@ openSheet(sheetHead(`🎬 ${esc(X.n)}`,`${X.hold?`每${u}停 ${X.hold} 秒・`:'
 <div class="h4">做完感覺如何？</div><div class="chips" id="an-pain">${PAIN.map(([t],i)=>`<button type="button" class="chip" data-pi="${i}">${t}</button>`).join('')}</div>
 <div class="h4">還能再做幾下？</div><div class="chips" id="an-eff">${EFF.map(([t,v])=>`<button type="button" class="chip" data-ev="${v}">${t}</button>`).join('')}</div><div id="an-pout" aria-live="polite"></div>
 <p class="note">復健動作以不痛或微痛（0–3 分）為原則，幅度做到舒服的範圍就好；急性扭傷、骨折、開刀後，先照醫師或物理治療師的指示。</p>`);
-const svg=$(old?'#sheetBody svg.anim':'#sheetBody .anbar i'),cnt=$('#an-cnt'),go=$('#an-go');if(old)anDraw(svg,AP(X.f[0][0]),X);if(nv)vidGo('move',$('#an-vid'),k,m);
+const svg=$(old?'#sheetBody svg.anim':'#sheetBody .anbar i'),cnt=$('#an-cnt'),go=$('#an-go');if(old)anDraw(svg,AP(X.f[0][0]),X);if(nv)vidGo('move',$('#an-vid'),k,m,'',r,st);
 const hEl=$('#an-hold'),hold=t=>{if(t!==hl){if(t&&!hl)VO.say(t);hl=t;hEl.textContent=t||'　';hEl.style.visibility=t?'visible':'hidden'}},tick=(i,rem)=>hold(hz&&X.f[i][1]>=hz?`停住 ${Math.ceil(rem/1000)} 秒`:'');
 // 做的時候螢幕不休眠（做完、關掉就放掉）
 const wake=async on=>{try{if(on){if(!wl)wl=await navigator.wakeLock?.request('screen')}else if(wl){const w=wl;wl=null;await w.release()}}catch(e){}};

@@ -134,6 +134,7 @@ const row = (v, j) => `<button type="button" class="rec vrow" data-vk="${v.id}">
 const poster = v => thumbOn() ? `<img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" referrerpolicy="no-referrer"><div class="vph"><b>▶</b>按「播放」才連到 YouTube</div>` : '<div class="vph"><b>▶</b>按「播放」才連到 YouTube</div>';
 const rfBox = ks => ks.length ? `<div class="hl bad vrf"><b>🚑 有下面這些情況，先不要跟著做，請就醫</b>${ks.map(k => `<div class="h4">${esc(RF[k][0])}</div>${RF[k].slice(1).map(t => `<div class="bl">${esc(t)}</div>`).join('')}`).join('')}</div>` : '';
 const rfLine = ks => ks.length ? `<details class="box"><summary>🚑 就醫警訊（${esc(ks.map(k => RF[k][0]).join('、'))}）</summary>${ks.map(k => RF[k].slice(1).map(t => `<div class="bl">${esc(t)}</div>`).join('')).join('')}</details>` : '';
+const fin = w => `<input type="file" data-vfile="${w}" accept=".json,application/json,text/plain" hidden>`;   // 推薦頁、跟著做就地選影片清單檔（按鈕 data-vpickf 點它）
 const acks = () => { const a = S.get('vidAck', []); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : [] };   // 被改壞（不是陣列）就當作還沒看過
 const unseen = v => { const a = new Set(acks()); return v.redflags.filter(k => !a.has(k)) };
 
@@ -148,14 +149,15 @@ function css() {
 .vmv{border:1px solid var(--line);border-radius:14px;padding:8px 12px 10px;margin-bottom:8px}.vmv>b{display:block;margin-top:2px}.vmv>small{display:block}.vmv .tg{display:inline-block;margin:5px 4px 0 0;white-space:normal}
 .vact{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.vact .btn{flex:1 1 140px;min-height:44px;margin:0;display:grid;place-items:center;text-decoration:none}.vrf{margin:10px 0}.vrf .h4{margin:10px 0 2px}
 .vdl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:calc(13px*var(--fz));line-height:1.6;margin-top:8px}.vdl dt{color:var(--mute)}.vdl dd{margin:0;min-width:0;overflow-wrap:anywhere}
-#vl-q{width:100%}.vrv{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}.vrv>b{display:block}.vrv .vno{margin-top:8px}`;
+#vt-junk:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}#vl-q{width:100%}.vrv{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}.vrv>b{display:block}.vrv .vno{margin-top:8px}`;
   document.head.appendChild(s);
 }
 function bind() {
   if (ON) return; ON = true;
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-vk],[data-vplay],[data-vgate],[data-vback],[data-vg],[data-vpick],[data-vfold],[data-vdel],[data-vgone],[data-vungone],[data-vrv]'); if (!t || !t.closest('#sheetBody')) return; const d = t.dataset;
-    if (d.vk) show(d.vk);
+    const t = e.target.closest('[data-vk],[data-vplay],[data-vgate],[data-vback],[data-vg],[data-vpick],[data-vfold],[data-vdel],[data-vgone],[data-vungone],[data-vrv],[data-vpickf]'); if (!t || !t.closest('#sheetBody')) return; const d = t.dataset;
+    if ('vpickf' in d) t.parentElement.querySelector('input[data-vfile]')?.click();
+    else if (d.vk) show(d.vk);
     else if (d.vplay) play(d.vplay, t.closest('#an-vid'));
     else if ('vgate' in d) { const g = t.closest('.vmv')?.querySelector('.vgo'); if (!g) return; t.parentElement.hidden = true; g.hidden = false; const rf = g.querySelector('.vrf'); if (rf) { rf.tabIndex = -1; rf.focus() } }
     else if ('vback' in d) list(ST.m || me(), 1);
@@ -168,6 +170,9 @@ function bind() {
     else if (d.vdel && confirm('從影片清單移除這支影片？（之後可以再匯入或貼網址加回來）')) { save(load().filter(v => v.id !== d.vdel)); toast('已從清單移除'); renderFit(); list(ST.m || me(), 1) }
   });
   document.addEventListener('input', e => { if (e.target.id === 'vl-q') { ST.q = e.target.value; clearTimeout(qT); qT = setTimeout(body, 200) } });
+  // 推薦頁、跟著做的「匯入整理好的影片清單」：就地選檔，匯入完回到原畫面（跟著做保留次數、組數；選檔當下讀，之後跟著做的畫面就被預覽換掉了）
+  document.addEventListener('change', e => { const fi = e.target.closest?.('input[data-vfile]'); if (!fi) return; const f = fi.files?.[0], a = $('#an-vid'); fi.value = ''; if (!f) return;
+    if (fi.dataset.vfile === 'move' && a) { const k = a.dataset.k, r = +a.dataset.r || undefined, st = +a.dataset.st || undefined; readFile(f, () => openAnim(k, r, st)) } else readFile(f, () => list(ST.m || me())) });
   document.addEventListener('change', e => { const s = e.target.closest?.('[data-vtop]'); if (!s || !own(TOPICS)(s.value)) return; const L = load(), v = L.find(x => x.id === s.dataset.vtop); if (v) { v.topics = [s.value]; if (save(L)) { toast(`已移到「${TOPICS[s.value][0]}」`); renderFit() } } });
 }
 // 播放：第一次播放前要看過完整的就醫警訊（影片頁直接顯示在按鈕上方；跟著做先按「▶ 播放示範影片」展開）；按了就記住（之後只顯示一行）
@@ -189,7 +194,7 @@ export function manage(m) {
   openSheet(sheetHead('▶ 示範影片清單', L.length ? `已匯入 ${L.length} 支・存在這支手機` : '還沒有影片清單') + `
 <div class="h4">① 匯入影片清單檔</div><p class="note" style="margin-top:0">選 kinwell-videos-….json（最大 512 KB、最多 ${MAXN} 支）。匯入前會先列出新增、更新、略過幾支，確認後才存。</p>
 <button class="btn" id="vm-pick">📂 選擇影片清單檔</button><input type="file" id="vm-file" accept=".json,application/json,text/plain" hidden><div id="vm-fout" aria-live="polite"></div>
-<div class="h4">② 貼上 YouTube 網址</div><p class="note" style="margin-top:0">貼一支網址，或一整段文字（例如 AI 給你的影片清單），App 會找出裡面的 YouTube 連結。貼上的影片沒有分類，不會自動推薦、也配不到跟著做的動作。</p>
+<div class="h4">② 貼上 YouTube 網址</div><p class="note" style="margin-top:0">貼一支網址，或一整段文字（例如 AI 給你的影片清單），App 會找出裡面的 YouTube 連結。貼上的影片不會出現在跟著做；沒選部位的也不會推薦。</p>
 <textarea id="vm-txt" class="ta" aria-label="貼上 YouTube 網址或一整段文字" placeholder="例如 https://youtu.be/…"></textarea>
 <label for="vm-top">放在哪個部位</label><select id="vm-top">${Object.entries(TOPICS).map(([k, [n, g]]) => `<option value="${k}"${k === 'misc' ? ' selected' : ''}>${esc(g === '其他' ? n : g + '：' + n)}</option>`).join('')}</select>
 <button class="btn" id="vm-find" style="margin-top:10px">🔍 找出連結</button><div id="vm-out" aria-live="polite"></div>
@@ -207,11 +212,13 @@ ${L.length ? '<button class="btn ghost" data-vid="list" style="margin-top:8px">�
   $('#vm-clr').onclick = () => { const n = load().length; if (!confirm(`確定清空影片清單（${n} 支）？之後可以再匯入。`)) return; if (S.set('vid', null)) { toast('影片清單已清空'); renderFit(); manage(me()) } };
   $('#vm-th').onclick = e => { const on = !thumbOn(), b = e.currentTarget; S.set('vidThumb', on); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) };
 }
-function readFile(f) {
+// back：從推薦頁或跟著做就地選檔（匯入完回原畫面）；選到不是影片清單檔就說清楚、留在原畫面
+function readFile(f, back) {
   if (f.size > MAXB) return toast(`這個檔案 ${Math.round(f.size / 1024)} KB，超過影片清單上限 512 KB：影片清單檔是 kinwell-videos-….json；備份檔請到「設定 → 資料匯出匯入 → ⬇️ 匯入」`);
   const rd = new FileReader(); rd.onerror = () => toast('讀不到這個檔案：請重新下載後再試');
   rd.onload = () => { const t = String(rd.result); let d = null; try { d = JSON.parse(t) } catch (e) {}
-    if (d && typeof d === 'object') { if (APP_IDS.includes(d.app)) return toast('這是 Kinwell 備份檔，不是影片清單：請到「設定 → 資料匯出匯入 → ⬇️ 匯入」還原'); if (d.app === 'kinwell-video-review') return rvTake(d); if (d.app === 'kinwell-videos' || Array.isArray(d.videos)) return take(d) }
+    if (d && typeof d === 'object') { if (APP_IDS.includes(d.app)) return toast('這是 Kinwell 備份檔，不是影片清單：請到「設定 → 資料匯出匯入 → ⬇️ 匯入」還原'); if (d.app === 'kinwell-video-review') return rvTake(d); if (d.app === 'kinwell-videos' || Array.isArray(d.videos)) return take(d, false, back) }
+    if (back) return toast(`這不是影片清單檔（${str(f.name, 30) || '這個檔案'}）：請選 kinwell-videos-….json`);
     const r = fromText(t); if (!r.list.length) return toast('這個檔案裡沒有找到 YouTube 影片連結：影片清單檔是 kinwell-videos-….json'); pasted(r, f.name || '這個檔案') };
   rd.readAsText(f);
 }
@@ -219,26 +226,30 @@ function readFile(f) {
 function pasted(r, nm) {
   const o = $(nm ? '#vm-fout' : '#vm-out'), x0 = $(nm ? '#vm-out' : '#vm-fout'); if (!o) return; if (x0) x0.innerHTML = '';
   const L = load(), have = new Set(L.map(v => v.id)), nw = r.list.filter(x => !have.has(x.id)), room = Math.max(0, MAXN - L.length), add = nw.slice(0, room);
-  o.innerHTML = `${nm ? `<div class="hl warn" style="margin-top:10px"><b>⚠️ 這不是影片清單檔</b><br>「${esc(str(nm, 60))}」裡沒有影片的分類資料，App 只能抓出 YouTube 網址：加進來的影片不會出現在「推薦」，跟著做也配不到動作。請改選整理好的影片清單檔（檔名是 kinwell-videos-….json）。</div>` : ''}<div class="hl" style="margin-top:10px"><b>找到 ${r.list.length} 支</b>：新增 ${add.length} 支${r.list.length - nw.length ? `、已經有 ${r.list.length - nw.length} 支（不重複加）` : ''}${nw.length > room ? `、超過 ${MAXN} 支上限有 ${nw.length - room} 支沒加` : ''}${r.bad ? `；${r.bad} 個網址不是單支影片，沒加` : ''}
+  o.innerHTML = `${nm ? `<div class="hl warn" style="margin-top:10px"><b>⚠️ 這不是影片清單檔</b><br>「${esc(str(nm, 60))}」只抓得到網址、沒有分類：加進來的影片不會出現在推薦和跟著做。請改選 kinwell-videos-….json。</div>` : ''}<div class="hl" style="margin-top:10px"><b>找到 ${r.list.length} 支</b>：新增 ${add.length} 支${r.list.length - nw.length ? `、已經有 ${r.list.length - nw.length} 支（不重複加）` : ''}${nw.length > room ? `、超過 ${MAXN} 支上限有 ${nw.length - room} 支沒加` : ''}${r.bad ? `；${r.bad} 個網址不是單支影片，沒加` : ''}
 ${add.slice(0, 30).map(x => `<div class="bl">${esc(x.name || '未命名影片')} <span class="sub">${x.id}${x.start ? `・從 ${clock(x.start)} 開始` : ''}${x.short ? '・直式短片（Shorts）' : ''}</span></div>`).join('')}${add.length > 30 ? `<div class="sub">…還有 ${add.length - 30} 支</div>` : ''}
-<p class="note">${nm ? '' : '貼上的網址只有影片代碼：App 不知道是哪個動作，跟著做配不到；部位選「未分類」的也不會出現在「推薦」，要點「其他」或搜尋才找得到。要自動推薦、配動作，請在 ① 匯入整理好的影片清單檔（kinwell-videos-….json）。<br>'}自己貼的影片：App 不知道適合誰、不適合誰，也沒有專業審核。照著做之前先問醫師或物理治療師。</p>${nm ? `<button class="btn" id="vm-repick">📂 改選影片清單檔</button>${add.length ? `<button class="btn ghost" id="vm-add" style="margin-top:8px">還是加入這 ${add.length} 支（沒有分類）</button>` : ''}` : add.length ? '<button class="btn" id="vm-add">確認加入</button>' : ''}</div>`;
+<p class="note">${nm ? '' : '貼上的影片不會出現在跟著做；部位選「未分類」的也不會推薦（點「其他」或搜尋找得到）。要自動推薦、出現在跟著做，請在 ① 匯入整理好的影片清單檔。<br>'}自己貼的影片：App 不知道適合誰、不適合誰，也沒有專業審核。照著做之前先問醫師或物理治療師。</p>${nm ? `<button class="btn" id="vm-repick">📂 改選影片清單檔</button>${add.length ? `<button class="btn ghost" id="vm-add" style="margin-top:8px">還是加入這 ${add.length} 支（沒有分類）</button>` : ''}` : add.length ? '<button class="btn" id="vm-add">確認加入</button>' : ''}</div>`;
   const p = $('#vm-repick'); if (p) p.onclick = () => $('#vm-file').click();
   const b = $('#vm-add'); if (b) b.onclick = () => { const tp = nm ? 'misc' : $('#vm-top')?.value, t = own(TOPICS)(tp) ? tp : 'misc', res = merge(load(), add.map(x => clean({ id: x.id, name: x.name, topics: [t], start: x.start, short: x.short }).v), false);
     if (save(res.L)) { toast(`已加入 ${res.n} 支影片`); renderFit(); manage(me()) } };
 }
 // 匯入影片清單檔：先預覽（新增、更新、略過幾支與原因），確認才存；fb＝使用者在「匯入備份」選了影片清單檔
-export function take(d, fb) {
+// junk：手機上沒有分類、這份清單裡沒有、也沒有審核紀錄的舊影片（貼網址或選錯檔加進來的）→ 預設勾「一起移除」，不用先清空；back：匯入完回原畫面
+export function take(d, fb, back) {
   if (d?.app === 'kinwell-video-review') return rvTake(d, fb);
-  css(); bind(); const { out, skip, ok } = fromFile(d), L = load(), have = new Set(L.map(v => v.id)), nw = out.filter(v => !have.has(v.id)), up = out.length - nw.length, add = Math.min(nw.length, Math.max(0, MAXN - L.length));
+  css(); bind(); const { out, skip, ok } = fromFile(d), L = load(), have = new Set(L.map(v => v.id)), nw = out.filter(v => !have.has(v.id)), up = out.length - nw.length, add = Math.min(nw.length, Math.max(0, MAXN - L.length)), ids = new Set(out.map(v => v.id)),
+    junk = out.length ? L.filter(v => !ids.has(v.id) && !v.rv && !v.moves.length && !v.cand.length && v.topics.every(t => t === 'misc')) : [];
   const sk = [...skip, ...(nw.length > add ? [`已經有 ${L.length} 支，超過上限 ${MAXN} 支：${nw.length - add} 支沒有加入`] : [])];
   openSheet(sheetHead('▶ 匯入影片清單', esc(str(d?.title, 40) || '影片清單檔')) + `
 ${fb ? '<div class="hl warn" style="margin-bottom:10px">你在「匯入備份」選了影片清單檔：已改成匯入影片清單，健康資料不受影響。</div>' : ''}
 ${ok ? `<div class="hl"><b>新增 ${add} 支</b>、更新 ${up} 支、略過 ${sk.length} 筆</div>` : '<div class="hl bad">這個檔案裡沒有影片清單（videos）：請確認選的是 kinwell-videos-….json。</div>'}
+${junk.length ? `<label class="cdet" style="display:flex;gap:10px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="vt-junk" checked style="width:24px;height:24px;flex:0 0 auto;margin-top:2px"><span style="min-width:0">一起移除 ${junk.length} 支沒有分類的舊影片<br><span class="sub">這份清單裡沒有、手機上也沒有審核紀錄的（貼網址或從文字檔加入的）</span></span></label>` : ''}
 ${sk.length ? `<details class="box"${out.length ? '' : ' open'}><summary>略過的原因</summary>${sk.slice(0, 60).map(s => `<div class="bl">${esc(s)}</div>`).join('')}${sk.length > 60 ? `<div class="sub">…還有 ${sk.length - 60} 筆</div>` : ''}</details>` : ''}
 ${out.length ? `<details class="box"><summary>看要匯入的影片（${out.length} 支）</summary>${out.slice(0, 100).map(v => `<div class="bl">${esc(v.name)} <span class="sub">${esc(meta(v))}</span></div>`).join('')}</details>` : ''}
 <p class="note">有審核人、職稱和日期的才顯示「審核通過」，其他標「待專業審核」。匯入後依每位家人的病史和運動限制推薦；不建議的影片會用紅字標原因。同一支影片（同一個影片代碼）會用檔案裡的內容更新；這支手機上較新的審核紀錄、標記的失效會留著。</p>
 <button class="btn" id="vt-ok"${add + up ? '' : ' disabled'}>確認匯入</button><button class="btn ghost" data-close style="margin-top:8px">取消</button>`);
-  $('#vt-ok').onclick = () => { const r = merge(load(), out, true); if (save(r.L)) { toast(`影片清單已匯入：新增 ${r.n} 支、更新 ${r.u} 支`); renderFit(); manage(me()) } };
+  $('#vt-ok').onclick = () => { const rm = $('#vt-junk')?.checked ? new Set(junk.map(v => v.id)) : null, r = merge(rm ? load().filter(v => !rm.has(v.id)) : load(), out, true);
+    if (save(r.L)) { toast(`影片清單已匯入：新增 ${r.n} 支、更新 ${r.u} 支${rm ? `、移除 ${rm.size} 支沒有分類的` : ''}`); renderFit(); (back || (() => manage(me())))() } };
 }
 // 還原完整備份：同一支影片以這支手機的為準；「取代全部」就換成備份裡的清單
 export function restore(d, replace) { const { out } = fromFile(d); if (!out.length && !replace) return; const r = merge(replace ? [] : load(), out, false); if (save(r.L)) renderFit() }
@@ -266,11 +277,11 @@ function body() {
   const rec = S2.filter(v => { const j = J.get(v.id); return j.rel && !j.bad.length && !j.gone }), gen = S2.filter(v => { const j = J.get(v.id); return !j.rel && !j.bad.length && !j.gone && v.topics.some(t => GEN.includes(t)) }), hid = S2.filter(v => J.get(v.id).bad.length).length, gn = S2.filter(v => J.get(v.id).gone).length;
   const gnN = gn ? `<p class="note">有 ${gn} 支影片已失效（下架、改成私人或播不出來），沒放在推薦。</p>` : '', un = S2.filter(v => v.topics.every(t => t === 'misc')).length;
   // 全部沒有分類（貼網址或選錯檔加進來的）：推薦一定是空的 → 直接說原因和做法，不要誤說「病史沒對到」
-  if (un && un === S2.length) { el.innerHTML = `<div class="hl warn" style="margin-top:10px"><b>⚠️ 清單裡的 ${un} 支影片都沒有分類</b><br>通常是貼網址或從文字檔加入的：App 不知道是哪個部位、哪個動作，所以沒有推薦，跟著做也配不到影片。<br>要自動推薦和配動作：按下面「管理影片清單」，在 ① 選整理好的影片清單檔（kinwell-videos-….json），同一支影片會換成整理好的資料。想先看這些影片：點上面的「其他」。</div>${gnN}`; return }
+  if (un && un === S2.length) { el.innerHTML = `<div class="hl warn" style="margin-top:10px"><b>⚠️ 這 ${un} 支影片沒有分類</b><br>所以沒有推薦，跟著做也看不到。<button type="button" class="btn" data-vpickf style="margin-top:10px">📂 匯入整理好的影片清單</button>${fin('list')}<div class="sub" style="margin-top:6px">選 kinwell-videos-….json；同一支影片會換成整理好的資料。想先看這些影片：點上面的「其他」。</div></div>${gnN}`; return }
   const mn = REHAB.filter(r => c.mine.has(r[0])).map(r => r[1]).concat(c.mine.has('post1y') ? ['產後修復'] : []), mt = esc(mn.slice(0, 3).join('、')) + (mn.length > 3 ? '等' : ''), relX = S2.some(v => { const j = J.get(v.id); return j.rel && (j.bad.length || j.gone) });
   el.innerHTML = `<div class="h4">🩹 跟${esc(c.name)}的病史、不舒服的部位有關</div>${rec.length ? rec.map(v => row(v, J.get(v.id))).join('') : `<div class="sub">${!mn.length ? `${esc(c.name)}的病史和「運動狀況」沒有對到的復健主題` : relX ? `跟${esc(c.name)}的復健主題（${mt}）有關的影片都不建議${esc(c.name)}做或已失效（下面有說明）` : `清單裡還沒有跟${esc(c.name)}的復健主題（${mt}）有關的影片`}；可以看下面的，或點上面的部位找。</div>`}
 <div class="h4">🚶 大家都可以做的：走路、核心</div>${gen.length ? gen.map(v => row(v, J.get(v.id))).join('') : '<div class="sub">清單裡沒有這類影片。</div>'}
-${hid ? `<p class="note">有 ${hid} 支不建議${esc(c.name)}做（例如懷孕中、骨質疏鬆不適合的動作），沒放在推薦；點部位或搜尋還看得到，會用紅字標原因。</p>` : ''}${gnN}${un ? `<p class="note">有 ${un} 支影片沒有分類（通常是貼網址或從文字檔加入的）：不會出現在推薦，跟著做也配不到；點上面的「其他」看，影片頁可以選放在哪個部位。</p>` : ''}`;
+${hid ? `<p class="note">有 ${hid} 支不建議${esc(c.name)}做（例如懷孕中、骨質疏鬆不適合的動作），沒放在推薦；點部位或搜尋還看得到，會用紅字標原因。</p>` : ''}${gnN}${un ? `<p class="note">有 ${un} 支影片沒有分類：不會出現在推薦，跟著做也看不到；點上面的「其他」可以看，影片頁可以選部位。</p>` : ''}`;
 }
 // ── 一支影片：標題、頻道、語言、程度、注意事項、就醫警訊；按「播放」才載入播放器
 function show(id) {
@@ -298,13 +309,13 @@ ${v.topics[0] === 'misc' ? `<label for="vd-top">放在哪個部位</label><selec
 const alt = (v, c) => { const A = load().filter(x => x.id !== v.id && !x.gone && x.topics.some(t => v.topics.includes(t))).map(x => [x, judge(x, c)]).filter(([, j]) => !j.bad.length).sort((a, b) => rank(...a) - rank(...b)).slice(0, 3);
   return A.length ? `<div class="h4">同主題的其他影片</div>${A.map(([x, j]) => row(x, j)).join('')}` : '' };
 // ── 跟著做視窗上方：這個動作的示範影片（確定對到的排前面；可能相關的標待審核）；播放時暫停 App 的語音報數，收起影片就恢復
-export function move(el, k, m, pickId) {
+export function move(el, k, m, pickId, r, st) {
   if (!el) return; css(); bind(); ST.m = m; const c = ctx(m), L = load(), sure = L.filter(v => !v.gone && v.moves.includes(k)), maybe = L.filter(v => !v.gone && !v.moves.includes(k) && v.cand.includes(k));
-  el.dataset.k = k; VO.hush = 0;
+  el.dataset.k = k; if (r !== undefined || st !== undefined) { el.dataset.r = r || ''; el.dataset.st = st || '' } VO.hush = 0;
   // 沒有影片可放：這個動作的都失效／清單有標動作、只是沒有這個動作／整份清單都沒標動作（貼網址或選錯檔加進來的）→ 說清楚，最後一種教怎麼補
   if (!sure.length && !maybe.length) { el.innerHTML = L.some(v => v.moves.includes(k) || v.cand.includes(k)) ? '<div class="sub">這個動作的示範影片都標記失效了：照下面的重點跟著做。</div>'
-      : !L.length ? '<div class="sub">這個動作還沒有示範影片：照下面的重點跟著做。</div>' : L.some(v => v.moves.length || v.cand.length) ? '<div class="sub">影片清單裡還沒有這個動作的示範影片：照下面的重點跟著做。</div>'
-      : `<div class="sub">影片清單的 ${L.length} 支都沒有標是哪個動作（例如貼網址或從文字檔加入的），跟著做配不到影片：先照下面的重點做。要自動配對，請匯入整理好的影片清單檔（kinwell-videos-….json）。</div><button type="button" class="btn ghost sm" data-vid="set" style="margin-top:6px">管理影片清單</button>`; return }
+      : !L.length ? '<div class="sub">這個動作還沒有示範影片：照下面的重點跟著做。</div>' : L.some(v => v.moves.length || v.cand.length) ? '<div class="sub">清單裡還沒有這個動作的示範影片：照下面的重點跟著做。</div>'
+      : `<div class="sub">清單裡的 ${L.length} 支影片都沒有對應的動作，這裡看不到示範影片；先照下面的重點做。</div><button type="button" class="btn ghost sm" data-vpickf style="margin-top:6px">📂 匯入整理好的影片清單</button>${fin('move')}`; return }
   const all = [...sure, ...maybe].map(v => [v, judge(v, c)]).sort((a, b) => (a[1].bad.length - b[1].bad.length) || (sure.includes(b[0]) - sure.includes(a[0])) || rank(a[0], a[1]) - rank(b[0], b[1]));
   const [v, j] = all.find(x => x[0].id === pickId) || all[0], isMaybe = !sure.includes(v), nw = unseen(v); el.dataset.v = v.id;
   const act = t => `<div class="vact"><button class="btn" data-vplay="${v.id}">${t}</button><a class="btn ghost" href="${watch(v)}" target="_blank" rel="noopener noreferrer">在 YouTube 開啟</a></div>`;
