@@ -126,8 +126,8 @@ function judge(v, c) {
   return { bad, cau, rel, gone: !!v.gone };
 }
 const LO = ['zh-TW', 'zh-HK', 'zh-CN', 'ja', 'en', '無講解', ''], LV = ['入門', '中階', '', '進階'];
-const rank = (v, j) => (j.gone ? 2000 : 0) + (j.bad.length ? 1000 : 0) + (j.rel ? 0 : 100) + LO.indexOf(v.lang) * 10 + LV.indexOf(v.level) - (v.rv?.s === 'ok' ? 5 : 0);
-const meta = v => [LS[v.lang], v.type, v.level, v.channel].filter(Boolean).join('・');
+const rank = (v, j) => (j.gone ? 2000 : 0) + (j.bad.length ? 1000 : 0) + (j.rel ? 0 : 100) + LO.indexOf(v.lang) * 10 + LV.indexOf(v.level) - (v.rv?.s === 'ok' ? 5 : 0) + (v.short ? 8 : 0);   // 短片 +8：同語言時一般影片在前，中文短片仍在香港、英文的一般影片前面
+const meta = v => [LS[v.lang], v.short ? '短片' : '', v.type, v.level, v.channel].filter(Boolean).join('・'), SG = '短片';
 const tags = (j, v) => `${j.gone ? '<span class="tg bad">已失效</span>' : ''}${v?.rv?.s === 'ok' ? '<span class="tg">✅ 專業審核通過</span>' : ''}${j.bad.length ? `<span class="tg bad">不建議：${esc(j.bad.map(k => LBL[k]).join('、'))}</span>` : ''}${j.cau.length ? `<span class="tg warn">要注意：${esc(j.cau.map(k => LBL[k]).join('、'))}</span>` : ''}`;
 const thumb = v => thumbOn() ? `<img class="vth" src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" loading="lazy" alt="" referrerpolicy="no-referrer">` : '<span class="vth" aria-hidden="true">▶</span>';
 const row = (v, j) => `<button type="button" class="rec vrow" data-vk="${v.id}">${thumb(v)}<div class="m"><b>${esc(v.name)}</b><small>${esc(meta(v))}</small>${tags(j, v)}</div><span class="chev">›</span></button>`;
@@ -149,7 +149,7 @@ function css() {
 .vmv{border:1px solid var(--line);border-radius:14px;padding:8px 12px 10px;margin-bottom:8px}.vmv>b{display:block;margin-top:2px}.vmv>small{display:block}.vmv .tg{display:inline-block;margin:5px 4px 0 0;white-space:normal}
 .vact{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.vact .btn{flex:1 1 140px;min-height:44px;margin:0;display:grid;place-items:center;text-decoration:none}.vrf{margin:10px 0}.vrf .h4{margin:10px 0 2px}
 .vdl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:calc(13px*var(--fz));line-height:1.6;margin-top:8px}.vdl dt{color:var(--mute)}.vdl dd{margin:0;min-width:0;overflow-wrap:anywhere}
-#vt-junk:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}#vl-q{width:100%}.vrv{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}.vrv>b{display:block}.vrv .vno{margin-top:8px}`;
+.vbox.vsh{aspect-ratio:9/16;width:min(100%,calc(65vh*9/16));margin:8px auto}.vbox,.vhint{scroll-margin:8px 0 calc(env(safe-area-inset-bottom) + 12px)}#vt-junk:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}#vl-q{width:100%}.vrv{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}.vrv>b{display:block}.vrv .vno{margin-top:8px}`;
   document.head.appendChild(s);
 }
 function bind() {
@@ -179,12 +179,15 @@ function bind() {
 function play(id, inMove) {
   const v = load().find(x => x.id === id), box = inMove ? inMove.querySelector('.vbox') : $('#vd-p'); if (!v || !box) return;
   const nw = unseen(v); if (nw.length) S.set('vidAck', [...new Set([...acks(), ...nw])]);
-  box.hidden = false;
+  box.hidden = false; box.classList.toggle('vsh', !!v.short && v.embed && navigator.onLine !== false);   // 短片播放時才換成直式框（播放前維持矮的預覽，播放鈕不會被擠到螢幕外）
   if (!v.embed) { box.innerHTML = '<div class="vph"><b>↗</b>作者關閉了嵌入播放：請按「在 YouTube 開啟」。</div>'; return }
   if (navigator.onLine === false) { box.innerHTML = '<div class="vph"><b>📵</b>目前沒有網路：影片要連網才能看。<br>下面的重點和跟著做的計數照樣能用。</div>'; return }
   box.innerHTML = `<iframe src="${embed(v)}" title="${esc(v.name)}（YouTube 影片）" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
   const sc = inMove || $('#sheetBody'), rf = sc.querySelector('.vrf'), pb = sc.querySelector(`[data-vplay="${v.id}"]`); if (rf) rf.outerHTML = rfLine(v.redflags); if (pb) pb.textContent = '↻ 從頭播放';
-  if (inMove) { VO.hush = 1; try { speechSynthesis.cancel() } catch (e) {} const h = inMove.querySelector('.vhint'); if (h) h.hidden = false }
+  const h = inMove && inMove.querySelector('.vhint');
+  if (inMove) { VO.hush = 1; try { speechSynthesis.cancel() } catch (e) {} if (h) h.hidden = false }
+  // 播放框捲進畫面（直式短片高到螢幕 65%，使用者捲到剛好看到播放鈕就按時，下緣的播放控制會在螢幕外）；跟著做放得下就連「收起影片」一起
+  try { (h && box.offsetHeight + h.offsetHeight < innerHeight * .85 ? h : box).scrollIntoView({ block: 'nearest' }) } catch (e) {}
 }
 function fold() { const a = $('#an-vid'); if (!a) return; const b = a.querySelector('.vbox'), p = a.querySelector('[data-vplay]'); if (b) { b.innerHTML = ''; b.hidden = true } if (p) p.textContent = '▶ 播放示範影片'; VO.hush = 0; const h = a.querySelector('.vhint'); if (h) h.hidden = true }
 
@@ -257,7 +260,7 @@ export function restore(d, replace) { const { out } = fromFile(d); if (!out.leng
 // ── 推薦清單：跟這位家人的病史或不舒服的部位有關的排前面；中文（台灣）、入門優先；不建議的不放推薦（用部位或搜尋還找得到，紅字標原因）
 export function list(m, keep) {
   css(); bind(); if (!keep) ST = { m, q: '', g: '' }; ST.m = m; const L = load(); if (!L.length) return manage(m);
-  const gs = GROUPS.filter(g => L.some(v => v.topics.some(t => TOPICS[t][1] === g)));
+  const gs = [...(L.some(v => v.short) ? [SG] : []), ...GROUPS.filter(g => L.some(v => v.topics.some(t => TOPICS[t][1] === g)))];
   openSheet(sheetHead(`▶ 示範影片・${esc(m.name)}`, `共 ${L.length} 支・依${esc(m.name)}的病史和運動限制推薦`) + `
 <input type="search" id="vl-q" value="${esc(ST.q)}" placeholder="搜尋：例如 膝蓋、足底、肩頸" aria-label="搜尋影片" enterkeyhint="search" autocomplete="off">
 <div class="chips vgr" role="group" aria-label="依部位看">${['', ...gs].map(g => `<button type="button" class="chip${ST.g === g ? ' on' : ''}" data-vg="${esc(g)}" aria-pressed="${ST.g === g}">${g ? esc(g) : '推薦'}</button>`).join('')}</div>
@@ -270,17 +273,19 @@ function body() {
   for (const v of L) J.set(v.id, judge(v, c));
   const S2 = L.sort((a, b) => rank(a, J.get(a.id)) - rank(b, J.get(b.id))), q = ST.q.trim().toLowerCase(), g = ST.g;
   if (q || g) {
-    const hit = S2.filter(v => (!g || v.topics.some(t => TOPICS[t][1] === g)) && (!q || [v.name, v.title, v.channel, ...v.topics.flatMap(t => TOPICS[t].slice(0, 2))].join(' ').toLowerCase().includes(q)));
+    const hit = S2.filter(v => (!g || (g === SG ? v.short : v.topics.some(t => TOPICS[t][1] === g))) && (!q || [v.name, v.title, v.channel, v.short ? '短片 shorts' : '', ...v.topics.flatMap(t => TOPICS[t].slice(0, 2))].join(' ').toLowerCase().includes(q)));
     el.innerHTML = hit.length ? `<div class="sub" style="margin-top:8px">找到 ${hit.length} 支${hit.some(v => J.get(v.id).bad.length) ? `；紅字＝不建議${esc(c.name)}做` : ''}</div>${hit.map(v => row(v, J.get(v.id))).join('')}` : '<div class="sub" style="margin-top:10px">沒有找到：換個關鍵字，或點上面的部位。</div>';
     return;
   }
-  const rec = S2.filter(v => { const j = J.get(v.id); return j.rel && !j.bad.length && !j.gone }), gen = S2.filter(v => { const j = J.get(v.id); return !j.rel && !j.bad.length && !j.gone && v.topics.some(t => GEN.includes(t)) }), hid = S2.filter(v => J.get(v.id).bad.length).length, gn = S2.filter(v => J.get(v.id).gone).length;
+  const ok = v => { const j = J.get(v.id); return !j.bad.length && !j.gone }, rec = S2.filter(v => !v.short && ok(v) && J.get(v.id).rel), gen = S2.filter(v => !v.short && ok(v) && !J.get(v.id).rel && v.topics.some(t => GEN.includes(t))),
+    sh = S2.filter(v => v.short && ok(v) && (J.get(v.id).rel || v.topics.some(t => GEN.includes(t)))), shR = sh.some(v => J.get(v.id).rel), hid = S2.filter(v => J.get(v.id).bad.length).length, gn = S2.filter(v => J.get(v.id).gone).length;
   const gnN = gn ? `<p class="note">有 ${gn} 支影片已失效（下架、改成私人或播不出來），沒放在推薦。</p>` : '', un = S2.filter(v => v.topics.every(t => t === 'misc')).length;
   // 全部沒有分類（貼網址或選錯檔加進來的）：推薦一定是空的 → 直接說原因和做法，不要誤說「病史沒對到」
   if (un && un === S2.length) { el.innerHTML = `<div class="hl warn" style="margin-top:10px"><b>⚠️ 這 ${un} 支影片沒有分類</b><br>所以沒有推薦，跟著做也看不到。<button type="button" class="btn" data-vpickf style="margin-top:10px">📂 匯入整理好的影片清單</button>${fin('list')}<div class="sub" style="margin-top:6px">選 kinwell-videos-….json；同一支影片會換成整理好的資料。想先看這些影片：點上面的「其他」。</div></div>${gnN}`; return }
   const mn = REHAB.filter(r => c.mine.has(r[0])).map(r => r[1]).concat(c.mine.has('post1y') ? ['產後修復'] : []), mt = esc(mn.slice(0, 3).join('、')) + (mn.length > 3 ? '等' : ''), relX = S2.some(v => { const j = J.get(v.id); return j.rel && (j.bad.length || j.gone) });
-  el.innerHTML = `<div class="h4">🩹 跟${esc(c.name)}的病史、不舒服的部位有關</div>${rec.length ? rec.map(v => row(v, J.get(v.id))).join('') : `<div class="sub">${!mn.length ? `${esc(c.name)}的病史和「運動狀況」沒有對到的復健主題` : relX ? `跟${esc(c.name)}的復健主題（${mt}）有關的影片都不建議${esc(c.name)}做或已失效（下面有說明）` : `清單裡還沒有跟${esc(c.name)}的復健主題（${mt}）有關的影片`}；可以看下面的，或點上面的部位找。</div>`}
+  el.innerHTML = `<div class="h4">🩹 跟${esc(c.name)}的病史、不舒服的部位有關</div>${rec.length ? rec.map(v => row(v, J.get(v.id))).join('') : `<div class="sub">${!mn.length ? `${esc(c.name)}的病史和「運動狀況」沒有對到的復健主題` : shR ? `跟${esc(c.name)}的復健主題（${mt}）有關的目前只有直式短片（在下面「📱 短片」）` : relX ? `跟${esc(c.name)}的復健主題（${mt}）有關的影片都不建議${esc(c.name)}做或已失效（下面有說明）` : `清單裡還沒有跟${esc(c.name)}的復健主題（${mt}）有關的影片`}；可以看下面的，或點上面的部位找。</div>`}
 <div class="h4">🚶 大家都可以做的：走路、核心</div>${gen.length ? gen.map(v => row(v, J.get(v.id))).join('') : '<div class="sub">清單裡沒有這類影片。</div>'}
+${sh.length ? `<div class="h4">📱 短片：1 分鐘左右的重點示範</div>${sh.map(v => row(v, J.get(v.id))).join('')}` : ''}
 ${hid ? `<p class="note">有 ${hid} 支不建議${esc(c.name)}做（例如懷孕中、骨質疏鬆不適合的動作），沒放在推薦；點部位或搜尋還看得到，會用紅字標原因。</p>` : ''}${gnN}${un ? `<p class="note">有 ${un} 支影片沒有分類：不會出現在推薦，跟著做也看不到；點上面的「其他」可以看，影片頁可以選部位。</p>` : ''}`;
 }
 // ── 一支影片：標題、頻道、語言、程度、注意事項、就醫警訊；按「播放」才載入播放器
@@ -292,7 +297,7 @@ function show(id) {
 ${j.bad.length ? `<div class="hl bad" style="margin-top:10px">🚫 ${esc(c.name)}：${esc(j.bad.map(k => LBL[k]).join('、'))}，不建議做這支影片的動作。真的要做，先問醫師或物理治療師。</div>` : ''}
 ${j.cau.length || v.warn ? `<div class="hl warn" style="margin-top:10px">⚠️ ${j.cau.length ? `要注意（${esc(j.cau.map(k => LBL[k]).join('、'))}）` : ''}${j.cau.length && v.warn ? '：' : ''}${esc(v.warn)}</div>` : ''}
 ${v.gone ? `<div class="hl bad" style="margin-top:10px">⛔ 這支影片已標記失效（${esc(v.gone)}）：可能下架、改成私人或播不出來；推薦和跟著做會自動換別支。<br><button type="button" class="btn ghost sm" data-vungone="${v.id}" style="margin-top:8px">其實播得出來：取消標記</button></div>${alt(v, c)}` : ''}${v.embed ? '' : '<div class="sub" style="margin-top:8px">作者關閉了嵌入播放：請按「在 YouTube 開啟」。</div>'}
-${v.short ? '<div class="sub" style="margin-top:8px">直式短片（Shorts）：播放器會左右留黑邊。</div>' : ''}
+${v.short ? '<div class="sub" style="margin-top:8px">直式短片（Shorts）：通常 1 分鐘左右，只示範重點，不是完整的課程。</div>' : ''}
 ${rfBox(nw)}<div class="vbox" id="vd-p">${poster(v)}</div>
 <div class="vact"><button class="btn" data-vplay="${v.id}">${nw.length ? '我看過警訊，▶ 播放' : '▶ 播放'}</button><a class="btn ghost" href="${watch(v)}" target="_blank" rel="noopener noreferrer">在 YouTube 開啟</a></div>
 <p class="note">按「播放」才連到 YouTube（隱私強化模式，網址只有影片代碼，不帶你的任何資料）。一支 10 分鐘的影片大約用掉幾十到一百多 MB，建議用 Wi-Fi 看。播放器有問題時，按「在 YouTube 開啟」。</p>${v.gone ? '' : `<button type="button" class="btn ghost sm" data-vgone="${v.id}">播不出來？標記失效</button>`}
@@ -323,7 +328,7 @@ export function move(el, k, m, pickId, r, st) {
 ${j.bad.length ? `<div class="hl bad" style="margin-top:8px">🚫 不建議${esc(c.name)}做這支影片的動作，先問醫師或物理治療師。</div>` : ''}${v.warn ? `<div class="sub" style="margin-top:6px">⚠️ ${esc(v.warn)}</div>` : ''}
 ${nw.length ? `<div class="vact"><button type="button" class="btn" data-vgate>▶ 播放示範影片</button></div><div class="vgo" hidden>${rfBox(nw)}${act('我看過警訊，▶ 播放')}</div>` : act('▶ 播放示範影片')}
 <div class="vbox" hidden></div><div class="vhint sub" style="margin-top:8px" hidden>影片播放時，App 的語音報數先暫停。<button type="button" class="btn ghost sm" data-vfold style="margin-left:6px">收起影片</button><button type="button" class="btn ghost sm" data-vgone="${v.id}" style="margin-left:6px">播不出來？換一支</button></div>
-${nw.length ? '' : rfLine(v.redflags)}${all.length > 1 ? `<div class="chips" style="margin-top:8px" role="group" aria-label="其他示範影片">${all.filter(x => x[0] !== v).slice(0, 6).map(([x, jx]) => `<button type="button" class="chip" data-vpick="${x.id}">${jx.bad.length ? '🚫 ' : ''}${esc(x.name)}</button>`).join('')}</div>` : ''}</div>`;
+${nw.length ? '' : rfLine(v.redflags)}${all.length > 1 ? `<div class="chips" style="margin-top:8px" role="group" aria-label="其他示範影片">${all.filter(x => x[0] !== v).slice(0, 6).map(([x, jx]) => `<button type="button" class="chip" data-vpick="${x.id}">${jx.bad.length ? '🚫 ' : ''}${x.short ? '📱 ' : ''}${esc(x.name)}</button>`).join('')}</div>` : ''}</div>`;
 }
 
 // ── 專業審核：審核人（姓名、職稱、要不要公開姓名）只記在這支手機；逐支標通過／不採用（要寫原因）；匯出審核結果給家人匯入

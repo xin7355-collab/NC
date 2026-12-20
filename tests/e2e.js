@@ -3354,6 +3354,36 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
         && /清單裡還沒有這個動作的示範影片/.test(U4.mv) && !U4.pk && /跟孕媽的復健主題（足底筋膜炎）有關的影片都不建議孕媽做或已失效/.test(U4.bad) && /有 1 支不建議孕媽做/.test(U4.bad) && !/清單裡還沒有跟/.test(U4.bad)
         && U5.junk === true && /一起移除 2 支沒有分類的舊影片/.test(U5.lab) && U6.ids === 'uuuuuuuuu01' && /毛巾拉足底（整理好）/.test(U6.rec) && /移除 2 支沒有分類的/.test(U6.toast) && U6.g === '推薦',
       JSON.stringify({ U0: { ...U0, txt: U0.txt.slice(0, 80) }, U1: { ...U1, rec: U1.rec.slice(0, 200) }, U1b, U3: { ...U3, txt: (U3.txt || '').slice(0, 120) }, U3b, U2: U2.slice(0, 200), U4: { ...U4, p: U4.p.slice(0, 200), o: U4.o.slice(0, 160), y: U4.y.slice(0, 160), bad: (U4.bad || '').slice(0, 200) }, U5, U6: { ...U6, rec: (U6.rec || '').slice(0, 160) } }).slice(0, 3000));
+    // ⑭ 短片（直式 Shorts）分類：推薦頁另外一區「📱 短片」，不混進「有關」「大家都可以做」；有短片才出現「短片」篩選；跟著做同語言先放一般影片，中文短片排在英文一般影片前面；影片頁、跟著做用直式播放框；就醫警訊照樣先擋
+    await page.setViewportSize({ width: 375, height: 667 });   // iPhone SE 大小：直式播放框最容易超出螢幕
+    const SH = await page.evaluate(async () => {
+      const W = (id, o) => ({ id, name: '影片' + id.slice(-2), channel: '測試頻道', lang: 'zh-TW', type: '跟練', level: '入門', topics: ['pf'], moves: [], cand: [], avoid: [], caution: [], redflags: [], ...o });
+      S.set('vidAck', []);
+      S.set('vid', { v: 1, videos: [W('sssssssss02', { name: '毛巾拉足底（短片）', moves: ['towelst'], short: true, redflags: ['foot'] }), W('sssssssss01', { name: '毛巾拉足底（一般）', moves: ['towelst'] }),
+        W('sssssssss03', { name: '抓毛巾（英文一般）', moves: ['towelcurl'], lang: 'en' }), W('sssssssss04', { name: '抓毛巾（中文短片）', moves: ['towelcurl'], short: true }), W('sssssssss05', { name: '骨鬆負重（短片）', topics: ['osteo'], short: true }),
+        W('sssssssss06', { name: '足底跳（短片、孕期不建議）', short: true, avoid: ['preg'] }), W('sssssssss07', { name: '飯後走路（一般）', topics: ['walk'] })] });
+      const wait = async f => { for (let i = 0; i < 40 && !f(); i++) await new Promise(ok => setTimeout(ok, 50)) }, r = {};
+      const lst = async id => { closeSheet(); $('#sheetBody').innerHTML = ''; ACT = id; S.set('active', id); renderAll(); vidGo('list', me()); await wait(() => $('#vl-body .vrow')); return $('#vl-body') };
+      let b = await lst('p');
+      const sec = t => { const h = [...b.querySelectorAll('.h4')].find(x => x.textContent.includes(t)), out = []; for (let e = h?.nextElementSibling; e && !e.matches('.h4'); e = e.nextElementSibling) if (e.dataset.vk) out.push(e.dataset.vk); return out.join() };
+      r.rel = sec('有關'); r.gen = sec('大家都可以做'); r.sh = sec('短片'); r.chips = [...document.querySelectorAll('#sheetBody [data-vg]')].map(x => x.textContent).join(); r.meta2 = b.querySelector('[data-vk="sssssssss02"]')?.textContent || '';
+      document.querySelector('#sheetBody [data-vg="短片"]')?.click(); await new Promise(ok => setTimeout(ok, 100)); r.only = [...b.querySelectorAll('[data-vk]')].map(x => x.dataset.vk).sort().join();
+      b = await lst('o'); r.o = b.textContent; r.oSh = sec('短片');
+      b = await lst('p'); b.querySelector('[data-vk="sssssssss02"]')?.click(); await wait(() => $('#vd-p')); const bx = $('#vd-p'), r0 = bx?.getBoundingClientRect() || {};
+      r.low = r0.height < r0.width; r.rf = !!$('#sheetBody .vrf'); r.playTxt = $('#sheetBody [data-vplay]')?.textContent || ''; r.d = $('#sheetBody').textContent;
+      const inV = el => { const q = el?.getBoundingClientRect(); return !!q && q.height > 0 && q.top >= 0 && q.bottom <= innerHeight - 8 };   // 整個在畫面內、下緣留空間避開 iPhone 底部橫條（使用者只捲到剛好看到播放鈕就按）
+      $('#sheetBody [data-vplay]')?.scrollIntoView({ block: 'end' }); $('#sheetBody [data-vplay]')?.click(); await wait(() => $('#vd-p iframe')); const rc = bx?.getBoundingClientRect() || {}; r.vsh = !!bx?.classList.contains('vsh'); r.tall = rc.height > rc.width * 1.5; r.inV = inV(bx); closeSheet();
+      S.set('vidAck', []);   // 影片頁按過「我看過警訊」：清掉，跟著做重新驗一次警訊關卡
+      openAnim('towelst'); await wait(() => /毛巾拉足底/.test($('#an-vid')?.textContent || '')); r.mv1 = $('#an-vid .vmv > b')?.textContent || ''; r.chip1 = [...document.querySelectorAll('#an-vid [data-vpick]')].map(x => x.textContent).join(); $('#an-vid [data-vplay]')?.click(); r.box1 = !!$('#an-vid .vbox')?.classList.contains('vsh');
+      document.querySelector('#an-vid [data-vpick="sssssssss02"]')?.click(); await new Promise(ok => setTimeout(ok, 100)); r.gate2 = !!$('#an-vid [data-vgate]'); $('#an-vid [data-vgate]')?.click(); $('#an-vid .vgo [data-vplay]')?.scrollIntoView({ block: 'end' }); $('#an-vid .vgo [data-vplay]')?.click(); r.box2 = !!$('#an-vid .vbox')?.classList.contains('vsh') && !!$('#an-vid .vbox iframe'); r.inV2 = inV($('#an-vid .vbox')) && inV($('#an-vid .vhint')); closeSheet();
+      openAnim('towelcurl'); await wait(() => /抓毛巾/.test($('#an-vid')?.textContent || '')); r.mv2 = $('#an-vid .vmv > b')?.textContent || ''; closeSheet();
+      ACT = 'p'; S.set('active', 'p'); renderAll(); return r });
+    await page.setViewportSize({ width: 390, height: 844 });
+    check('短片（直式 Shorts）分類：推薦頁另外一區「📱 短片」（不混進「有關」「大家都可以做」，孕期不建議的短片不放）、有短片才出現「短片」篩選且只列短片、列表標「短片」；復健主題只有短片時照實說；影片頁和跟著做按播放才換成直式播放框（播放前是矮的預覽，播放鈕不被擠出螢幕；按了播放整個播放框捲進畫面、下緣留空間，跟著做連「收起影片」一起）、第一次播放前警訊照擋；跟著做同語言先放一般影片，中文短片排在英文一般影片前面',
+      SH.rel === 'sssssssss01,sssssssss03' && SH.gen === 'sssssssss07' && SH.sh === 'sssssssss02,sssssssss04' && /推薦,短片,/.test(SH.chips) && /短片/.test(SH.meta2) && SH.only === 'sssssssss02,sssssssss04,sssssssss05,sssssssss06'
+        && /有關的目前只有直式短片/.test(SH.o) && SH.oSh === 'sssssssss05' && SH.low && SH.vsh && SH.tall && SH.inV && SH.rf && /我看過警訊/.test(SH.playTxt) && /只示範重點/.test(SH.d)
+        && /毛巾拉足底（一般）/.test(SH.mv1) && /📱 毛巾拉足底（短片）/.test(SH.chip1) && !SH.box1 && SH.box2 && SH.inV2 && SH.gate2 && /抓毛巾（中文短片）/.test(SH.mv2),
+      JSON.stringify({ ...SH, o: (SH.o || '').slice(0, 220), d: (SH.d || '').slice(0, 160) }));
     await page.close(); await ctx.unroute(YT); srv9.close();
     // ⑬ 影片檢查程式（tools/check-videos.js，在本機跑；這裡用假的 YouTube 回應，不連外網）：一次只問一支、每支間隔、失敗指數退避（429 照 Retry-After）、重試完略過；404＝下架標 gone、401／403＝作者關閉嵌入標 embed:false、200 更新檢查日期（下架又回來就取消 gone）；只連 YouTube oEmbed、帶通用的程式名稱；連續 3 支查不到就停；輸出另存、不覆蓋原檔
     {
