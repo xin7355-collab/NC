@@ -3494,6 +3494,100 @@ const results = []; const check = (name, ok, extra = '') => results.push(`${ok ?
     await page.close();
   }
 
+  // =============== 6zzza. 找官方條款（保發中心「保險商品查詢」，停售的也有）與全家條款進度：按了才載入；公司選項、關鍵字、版本日期由 App 算好；不自動查、不傳保單資料；分次貼條款可以合併 ===============
+  {
+    const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png' };
+    const srvT = require('http').createServer((q, res) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, u === '/' ? 'index.html' : u);
+      if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end() } res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res) });
+    await new Promise(ok => srvT.listen(0, '127.0.0.1', ok)); const base = `http://127.0.0.1:${srvT.address().port}/`, SITE = 'https://insprod.tii.org.tw/Query.aspx';
+    const out = []; await ctx.route('https://insprod.tii.org.tw/**', r => { out.push(r.request().url()); return r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>假的官方查詢</title>' }) });
+    const MB = (id, name, birth, sex) => ({ id, name, birth, sex, h: 165, w: 62, act: '1.375', goal: 'keep' });
+    const early = [], onEarly = r => early.push(r.url()); ctx.on('request', onEarly);   // 從開 App 之前就開始記，才抓得到「一開就下載」
+    page = await newPage({ members: [MB('m1', '測試爸爸', '1970-05-05', 'm'), MB('m2', '測試媽媽', '1972-03-01', 'f'), MB('m3', '測試小孩', '2012-03-01', 'f')], active: 'm1' }, { url: base });
+    const reqs = []; page.on('request', r => reqs.push(r.url()));
+    // 商品與人都是編的；公司名稱是真的（要對官方選單）
+    await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__clip = t; return Promise.resolve() } }, configurable: true });
+      const mk = (mid, id, raw, x = {}) => { const m = MEM.find(z => z.id === mid), { p } = polCheck({ status: '有效', payFreq: '年', premium: 12000, ...raw }, m); Object.assign(p, { id, chk: true }, x); (INS[mid] ||= []).push(p) };
+      const c = (name, kind, cat, amount, unit, o = {}) => ({ name, kind, cat, amount, unit, quote: `${name} ${amount.toLocaleString()} ${unit}`, ...o });
+      mk('m1', 'p2', { insurer: '國泰人壽', product: '國泰人壽好幸運防癌終身健康保險', start: '2016-03-12', coverages: [c('初次罹癌保險金', 'main', 'cancer', 20, '萬元')] });
+      mk('m1', 'p0', { insurer: '遠雄人壽', product: '遠雄人壽傳家寶終身壽險', start: '2005-01-01', coverages: [c('身故保險金', 'main', 'life', 100, '萬元')] });
+      mk('m1', 'p1', { insurer: '富邦人壽', product: '富邦人壽福滿滿終身壽險（甲型）', policyNoLast4: '1234', start: '2008-03-12', coverages: [c('福滿滿終身壽險', 'main', 'life', 100, '萬元'), c('安心住院醫療健康保險附約：住院日額', 'rider', 'hosp_day', 1000, '元/日', { code: 'HSR', start: '2010-05-20' }),
+        c('安心住院醫療健康保險附約：手術保險金', 'rider', 'surgery', 20000, '元/次', { code: 'HSR', start: '2010-05-20' }), c('意外傷害保險附約', 'rider', 'accident', 100, '萬元'), c('出院療養金', 'rider', 'other', 500, '元/日')] });
+      mk('m1', 'p3', { insurer: '全球人壽', product: '全球人壽候選醫療健康保險', start: '2026-01-01', coverages: [c('住院日額', 'main', 'hosp_day', 1000, '元/日')] }, { status: 'quote' });
+      mk('m1', 'p4', { insurer: '南山人壽', product: '南山人壽舊的終身壽險', start: '2003-01-01', coverages: [c('身故保險金', 'main', 'life', 50, '萬元')] }, { status: 'surr' });
+      mk('m2', 'p5', { insurer: '國華人壽', product: '國華人壽吉祥如意終身壽險', policyNoLast4: '5678', start: '2004-12-31', coverages: [c('身故保險金', 'main', 'life', 100, '萬元')] });
+      mk('m2', 'px', { insurer: '甲<b>人壽', product: '<img src=x onerror="window.__tf=1">安康終身壽險', start: '2015-01-01', coverages: [c('<i>身故</i>保險金', 'main', 'life', 100, '萬元')] });
+      insFind(MEM[0], 'p2').terms = termsCheck({ ver: '測試 105.01.01 備查', rules: [{ name: '初次罹癌保險金', pay: 'lump', quote: '初次罹癌保險金 20 萬元', clause: '第十條' }] }, insFind(MEM[0], 'p2')).t; S.set('ins', INS); renderAll() });
+    ctx.off('request', onEarly); const lazy0 = early.filter(u => /\/ins\//.test(u)).length, booted = early.filter(u => u === base).length;
+    // ① 從保單明細打開小幫手
+    await page.evaluate(() => { go('ins', 'pol'); openPol('p1') }); const lazy1 = reqs.filter(u => /\/ins\//.test(u)).length;
+    await page.click('#sheetBody [data-tf="p1"]'); await page.waitForSelector('#sheetBody [data-tkw]'); await page.waitForTimeout(100);
+    const A = await page.evaluate(() => { const b = $('#sheetBody'), li = [...b.querySelectorAll('.bl')].map(x => x.textContent); return { tx: b.textContent, li, kw: [...b.querySelectorAll('[data-tkw]')].map(x => x.dataset.tkw), a: [...b.querySelectorAll('a[href^="https://insprod"]')].map(x => [x.getAttribute('href'), x.target, x.rel]), old: !!b.querySelector('.hl.warn'), help: [...b.querySelectorAll('details')].find(d => /查不到/.test(d.textContent))?.open } });
+    const bl = re => A.li.find(x => re.test(x)) || '';
+    await page.click('#sheetBody [data-tkw="福滿滿"]'); await page.waitForTimeout(60); const clip = await page.evaluate(() => [window.__clip, $('#toast')?.textContent || '']);
+    const [pop] = await Promise.all([ctx.waitForEvent('page'), page.click('#sheetBody a[href^="https://insprod"]')]); await pop.waitForLoadState(); const popU = pop.url(), opener = await pop.evaluate(() => window.opener === null); await pop.close();
+    check('保單明細「🏛 找官方條款（停售的也有）」：按了才下載小幫手程式；列出公司類別、官方選單的公司代號、短／長關鍵字（去掉公司名和括號）、附約各一組（同一個附約的多項給付只列一次）、只有保障名稱的附約請看保單首頁、不要勾「未停售」、民國日期挑版本（附約始期不同另外列）；複製鈕複製關鍵字',
+      booted === 1 && lazy0 === 0 && lazy1 === 0 && /人身保險/.test(bl(/^公司類別/)) && /209-富邦人壽/.test(bl(/^公司名稱/)) && /252-安泰人壽/.test(bl(/^公司名稱/)) && /不要勾/.test(bl(/^未停售/)) && /照圖片輸入數字/.test(bl(/^查詢識別碼/))
+        && A.kw.join() === '福滿滿,福滿滿終身壽險,安心,安心住院醫療健康保險附約,意外傷害,意外傷害保險附約' && /代碼 HSR/.test(A.tx) && /出院療養金：App 裡只有保障名稱/.test(A.tx) && /097\/03\/12 生效/.test(bl(/^同名商品/)) && /099\/05\/20/.test(bl(/^安心住院醫療/)) && !A.li.some(x => /^意外傷害保險附約：/.test(x))
+        && !A.old && !A.help && clip[0] === '福滿滿' && /已複製「福滿滿」/.test(clip[1]), JSON.stringify({ booted, lazy0, lazy1, kw: A.kw, li: A.li, old: A.old, clip }).slice(0, 1200));
+    check('官方查詢的連結固定網址、不帶任何保單資料，開新分頁（noopener、noreferrer）；App 自己連到保發中心 ≤ 0 次（按了才由瀏覽器開）、打開小幫手沒有其他對外請求',
+      A.a.length === 1 && A.a[0].join('|') === `${SITE}|_blank|noopener noreferrer` && popU === SITE && opener && out.join() === SITE && !reqs.some(u => !u.startsWith(base) && !/^(data|blob):/.test(u)), JSON.stringify({ a: A.a, popU, opener, out, ext: reqs.filter(u => !u.startsWith(base)).slice(0, 5) }));
+    // ② 民國 93 年底以前的保單（邊界 2004-12-31／2005-01-01）、被承接的舊公司
+    await page.evaluate(() => { closeSheet(); tfGo('open', 'p0') }); await page.waitForFunction(() => /傳家寶/.test($('#sheetBody').textContent) && $('#sheetBody [data-tkw]')); const o0 = await page.evaluate(() => ({ old: !!$('#sheetBody .hl.warn'), help: [...$('#sheetBody').querySelectorAll('details')].at(-1).open }));
+    await page.evaluate(() => tfGo('open', 'p5', 'm2')); await page.waitForFunction(() => /吉祥如意/.test($('#sheetBody').textContent)); const o5 = await page.evaluate(() => { const b = $('#sheetBody'), d = [...b.querySelectorAll('details')].at(-1); return { act: ACT, saved: S.get('active'), chip: $('header,#top,.top')?.textContent || '', w: b.querySelector('.hl.warn')?.textContent || '', open: d.open, tx: d.textContent, web: [...d.querySelectorAll('a')].map(a => a.getAttribute('href')) } });
+    check('民國 93 年底以前的保單（官方資料庫還沒開始建）提醒可能查不到、直接攤開「查不到怎麼辦」；94/01/01 起的不提醒；被承接的公司（國華 → 全球）先選原公司、再改選承接公司、找現在的公司要條款（附末 4 碼）；翻保單本子拍照也可以；點別人的保單先切換到那位家人',
+      !o0.old && !o0.help && /093\/12\/31 生效/.test(o5.w) && /可能查不到/.test(o5.w) && o5.open && /264-全球人壽/.test(o5.tx) && /102 年由全球人壽承接/.test(o5.tx) && /拍照給 AI/.test(o5.tx) && /問保險公司（全球人壽）/.test(o5.tx) && /說要 093\/12\/31 生效、保單號碼末 4 碼 5678 的保單條款/.test(o5.tx) && o5.web.includes('https://www.transglobe.com.tw') && o5.act === 'm2' && o5.saved === 'm2',
+      JSON.stringify({ o0, o5 }).slice(0, 900));
+    // ③ 公司對照、關鍵字：用表格逐一驗
+    const T = await page.evaluate(async base => { const V = await import(base + 'ins/terms.js?t=1');
+      const co = [['國泰人壽', '2016-03-12', '204||國泰人壽'], ['中國人壽', '2012-01-01', '205||凱基人壽'], ['凱基人壽', '2008-01-01', '205|203|凱基人壽'], ['保誠人壽', '2007-01-01', '203|205|保誠人壽,凱基人壽'], ['保誠人壽', '2015-01-01', '203||保誠人壽'], ['ING安泰人壽', '2006-01-01', '252|209|富邦人壽'], ['富邦人壽', '2008-01-01', '209|252|富邦人壽'], ['富邦人壽', '2012-01-01', '209||富邦人壽'],
+        ['大都會國際人壽', '2009-01-01', '254|202|台灣人壽'], ['宏利人壽', '2010-01-01', '258|254,202|台灣人壽'], ['台灣人壽', '2010-01-01', '202|254,258|台灣人壽'], ['台灣人壽', '2020-01-01', '202||台灣人壽'], ['保德信人壽', '2018-01-01', '255|208|新光人壽'], ['台新人壽', '2023-01-01', '255|208|新光人壽'], ['新光人壽', '2020-01-01', '208|255|新光人壽'], ['三商美邦人壽', '2010-01-01', '211||玉山人壽'], ['玉山人壽', '2026-11-01', '211||玉山人壽'],
+        ['國際紐約人壽', '2008-01-01', '261||元大人壽'], ['康健人壽', '2015-01-01', '256||安達國際人壽'], ['安達人壽', '2018-01-01', '270||安達人壽'], ['國寶人壽', '2005-06-01', '210|204|國泰人壽'], ['幸福人壽', '2005-06-01', '215|204|國泰人壽'], ['朝陽人壽', '2011-01-01', '212|206|南山人壽'], ['Cathay Life', '2016-01-01', '204||國泰人壽'],
+        ['富邦產險', '2024-01-01', '105||富邦產物'], ['國泰世紀產物保險', '2024-01-01', '115||國泰世紀產物'], ['新安東京海上', '2024-01-01', '117||新安東京海上產物'], ['第一產物', '2020-01-01', '110||第一產物'], ['第一金人壽', '2020-01-01', '221||第一金人壽'], ['興農人壽', '2002-01-01', '000||興農人壽']];
+      const kw = [['國泰人壽新真全方位終身保險', '國泰人壽', '新真全方位'], ['南山人壽住院費用給付保險附約', '南山人壽', '住院費用給付'], ['全球人壽實在醫靠醫療費用健康保險附約(XHR)', '全球人壽', '實在醫靠'], ['中國人壽新終身醫療健康保險附約', '中國人壽', '新終身醫療健康'], ['國泰人壽 萬代福 101 終身壽險', '國泰人壽', '萬代福'], ['南山定期人壽保險附約', '南山人壽', '定期人壽'],
+        ['郵政簡易人壽六年期吉利保險', '中華郵政', '吉利'], ['ＮＨＳ　防癌終身健康保險附約 10單位', '新光人壽', '防癌終身健康'], ['國泰人壽-雙囍年年終身壽險', '國泰人壽', '雙囍年年'], ['金美利美元利率變動型終身壽險（定期給付型）計畫二', '台灣人壽', '金美利'], ['保險', '', ''], ['', '', '']];
+      const c2 = p => V.coOf(p), f = r => `${r.main.slice(0, 3)}|${r.alt.map(a => a[0].slice(0, 3)).join()}|${r.now.join()}`;
+      return { co: co.map(([i, s, w]) => [i + s, f(c2({ insurer: i, start: s })), w]).filter(x => x[1] !== x[2]), kw: kw.map(([n, i, w]) => [n, V.kwOf(n, i).s, w]).filter(x => x[1] !== x[2]), sym: kw.map(([n, i]) => V.kwOf(n, i)).filter(k => /[^\u3400-\u9fffA-Za-z0-9]/.test(k.s + k.l)).length,
+        cat: [c2({ insurer: '富邦產險' }).cat, c2({ insurer: '國泰人壽' }).cat], blank: [f(c2({ product: '國泰人壽好幸運終身壽險', start: '2016-01-01' })), f(c2({ product: '幸福人生終身壽險', start: '2016-01-01' }))], roc: [V.roc('2004-01-22'), V.roc('2016-03-12'), V.roc(''), V.roc('亂填')] } }, base);
+    check('公司對照官方選單 30 種寫法（改名、合併、產險、英文、選單沒有的公司）與關鍵字 12 種商品名稱（公司名、括號、代碼、計畫別、全形、符號）都對；關鍵字沒有特殊符號；沒填公司時看商品名稱開頭的公司名（「幸福人生」不會當成幸福人壽）；日期換成官方要的民國格式 093/01/22',
+      !T.co.length && !T.kw.length && T.sym === 0 && T.cat.join() === '財產保險,人身保險' && T.blank.join(' ') === '204||國泰人壽 000||' && T.roc.join() === '093/01/22,105/03/12,,', JSON.stringify(T));
+    // ④ 全家清單
+    await page.evaluate(() => { closeSheet(); go('ins', 'pol') }); await page.click('#polBody [data-tf=""]'); await page.waitForFunction(() => /全家條款進度/.test($('#sheetBody').textContent)); await page.waitForTimeout(60);
+    const fam = () => page.evaluate(() => { const b = $('#sheetBody'); return { hd: b.querySelector('.hl')?.textContent || '', g: [...b.querySelectorAll('.h4')].map(x => x.textContent), rows: [...b.querySelectorAll('[data-tfm]')].map(x => `${x.dataset.tfm}/${x.dataset.tf}:${x.querySelector('.tg').textContent}`), miss: [...b.querySelectorAll('[data-tfm] small')].map(x => x.textContent), img: !!b.querySelector('.rec img, .rec i'), tx: b.textContent, small: [...b.querySelectorAll('button, a')].filter(x => x.getBoundingClientRect().height < 40 && !x.matches('.x')).length } });
+    const F1 = await fam();
+    check('保險 → 保單「📜 條款進度」：全家有效保單的條款有沒有（候選、解約的不算）；還沒有的排前面、醫療癌症意外排在純壽險前面；93 年底以前的標「可能查不到」；教你用保險存摺找漏掉的保單；商品名稱裡的 HTML 只當文字',
+      /有效保單 5 張：1 張有條款、4 張還沒有/.test(F1.hd) && F1.g.slice(0, 2).join() === '測試爸爸（1／3）,測試媽媽（0／2）' && F1.rows.join() === 'm1/p1:還沒有,m1/p0:還沒有,m1/p2:有條款,m2/p5:還沒有,m2/px:還沒有' && F1.miss.filter(x => /可能查不到/.test(x)).length === 1 && /保險存摺/.test(F1.tx) && !F1.img && F1.small === 0, JSON.stringify({ ...F1, tx: '' }));
+    // ⑤ 從清單點別人的保單 → 切換家人 → 貼回條款存對人；附約分次貼 → 合併；新的沒附原文不蓋掉舊的；整份取代照舊
+    await page.click('#sheetBody [data-tfm="m1"][data-tf="p1"]'); await page.waitForFunction(() => /福滿滿/.test($('#sheetBody').textContent) && $('#sheetBody [data-termsimp]')); const act1 = await page.evaluate(() => [ACT, S.get('active')]);
+    await page.click('#sheetBody [data-termscopy]'); await page.waitForTimeout(60); const pr = await page.evaluate(() => window.__clip);
+    const paste = async (rules, btn, o = {}) => { if (!o.open) await page.evaluate(rv => openTermsImport('p1', { review: rv }), !!o.rv); await page.fill('#tm-in', (o.rv || '') + JSON.stringify({ type: 'kinwell.terms', v: 1, ver: o.ver || null, product: o.product || null, rules, unreadable: o.un || [] })); await page.click('#tm-go'); const b = await page.evaluate(() => ({ mg: $('#tm-mg')?.textContent || '', save: $('#tm-save')?.textContent, out: $('#tm-out').textContent })); await page.click(btn); await page.waitForTimeout(120); return b };
+    const got = () => page.evaluate(() => { const p = INS.m1.find(p => p.id === 'p1'), T = p.terms; return { ver: T.ver, n: T.rules.length, r: T.rules.map(r => `${r.name}=${r.quote}`).sort().join('；'), warn: T.warn.join('｜'), rv: p.review?.text || '', ls: JSON.stringify(S.get('ins').m1.find(p => p.id === 'p1').terms) === JSON.stringify(T) } });
+    await page.click('#sheetBody [data-termsimp]'); const b1 = await paste([{ name: '福滿滿終身壽險', pay: 'lump', quote: '主約原文' }, { name: '意外傷害保險附約', pay: null, quote: null }], '#tm-save', { open: 1, ver: '主約 97 備查', product: '福滿滿終身壽險', un: ['第 9 頁'] }), g1 = await got();
+    await page.evaluate(() => tfGo('open', '')); await page.waitForFunction(() => /還缺/.test($('#sheetBody').textContent)); const F2 = await fam();
+    const b2 = await paste([{ name: '安心住院醫療健康保險附約：住院日額', pay: 'daily', quote: '附約原文' }, { name: '福滿滿終身壽險', pay: null, quote: null }], '#tm-mg', { ver: '附約 99 備查', product: '安心住院醫療健康保險附約', un: ['第 3 頁'] }), g2 = await got();
+    const b3 = await paste([{ name: '安心住院醫療健康保險附約：住院日額', pay: 'daily', quote: '附約新版原文' }], '#tm-mg', { ver: '附約 99 備查' }), g3 = await got();
+    const bR = await paste([{ name: '意外傷害保險附約', pay: 'ratio', quote: '意外原文' }], '#tm-mg', { ver: '意外 90 備查', rv: '審查：意外附約只賠意外事故造成的身故和失能。\n' }), gR = await got();
+    const bM = await paste(Array.from({ length: 60 }, (_, i) => ({ name: `條款才有的給付${i}`, pay: 'lump', quote: 'x', extra: true })), '#tm-mg', { ver: '第四份'.padEnd(70, '長') }), gM = await got(), cl = await page.evaluate(() => { const T = INS.m1.find(p => p.id === 'p1').terms; return cleanTerms(JSON.parse(JSON.stringify(T))).ver === T.ver && T.ver.length > 80 });
+    const b4 = await paste([{ name: '福滿滿終身壽險', pay: 'lump', quote: '重來' }], '#tm-save'), g4 = await got();
+    check('主約、附約的條款可以分次貼：第二次起多一個「加到現有規則」（同名的用新的；AI 只列名稱沒附原文的不會蓋掉舊的；版本寫在一起；AI 說看不清楚的兩次都留；附約的條款不誤報「和保單商品名稱不一樣」），「用新的整份取代」照舊；「條款審查」貼回來也可以加進去；提示詞請 AI 不要列附上的條款沒寫到的保障；進度清單只算真的有原文的，寫出還缺哪幾項',
+      act1.join() === 'm1,m1' && /附上的條款沒寫到的不要列/.test(pr) && !b1.mg && b1.save === '存入這張保單' && g1.r === '意外傷害保險附約=；福滿滿終身壽險=主約原文' && F2.rows.includes('m1/p1:一部分') && F2.miss.some(x => /^還缺：安心住院醫療健康保險附約：住院日額、.*等 4 項$/.test(x))
+        && /加到現有規則/.test(b2.mg) && b2.save === '用新的整份取代' && /福滿滿終身壽險：這次沒有，現有的規則有/.test(b2.out) && !/保單上這些保障沒有對應|不一樣/.test(b2.out) && /看不清楚：第 3 頁/.test(g2.warn) && /看不清楚：第 9 頁/.test(g2.warn) && !/不一樣/.test(g2.warn) && g2.ls && g2.r === '安心住院醫療健康保險附約：住院日額=附約原文；意外傷害保險附約=；福滿滿終身壽險=主約原文' && g2.ver === '主約 97 備查；附約 99 備查' && b3.mg && g3.r.includes('住院日額=附約新版原文') && g3.r.includes('主約原文') && g3.r.split('；').length === 3 && g3.ver === g2.ver && b4.mg && g4.r === '福滿滿終身壽險=重來',
+      JSON.stringify({ act1, b1, g1, rows: F2.rows, miss: F2.miss, b2, g2, b3, g3, b4, g4 }).slice(0, 2500));
+    check('「條款審查」貼回來一樣可以選「加到現有規則」（不會蓋掉分次貼好的附約條款），審查文字照存；超過 60 條時先捨保單沒列的給付、寫進匯入紀錄；合併後變長的版本字串，備份還原不會被切掉',
+      /存起來，規則加到現有規則/.test(bR.mg) && /存起來，規則用新的整份取代/.test(bR.save) && gR.n === 3 && /意外傷害保險附約=意外原文/.test(gR.r) && /主約原文/.test(gR.r) && /附約新版原文/.test(gR.r) && /意外附約只賠意外事故/.test(gR.rv) && gR.ver === '主約 97 備查；附約 99 備查；意外 90 備查'
+        && !!bM.mg && gM.n === 60 && ['主約原文', '附約新版原文', '意外原文'].every(k => gM.r.includes(k)) && /超過 60 條：最後 3 條沒存/.test(gM.warn) && cl, JSON.stringify({ bR, gR, gM: { ...gM, r: gM.r.slice(0, 200) }, cl }).slice(0, 1500));
+    // ⑥ 惡意名稱、沒有保單、載入失敗、手機寬度
+    await page.evaluate(() => tfGo('open', 'px', 'm2')); await page.waitForFunction(() => /安康/.test($('#sheetBody').textContent)); const X = await page.evaluate(() => ({ img: !!$('#sheetBody img, #sheetBody i'), run: window.__tf === 1, co: [...$('#sheetBody').querySelectorAll('.bl')].map(x => x.textContent).find(x => /^公司名稱/.test(x)) }));
+    await page.evaluate(() => tfGo('open', '沒有這張')); await page.waitForTimeout(60); const gone = await page.evaluate(() => $('#toast')?.textContent || '');
+    const W = {}; for (const w of [320, 375]) { await page.setViewportSize({ width: w, height: 700 }); for (const [k, a] of [['p1', ['p1', 'm1']], ['fam', ['']]]) { await page.evaluate(a => tfGo('open', ...a), a); await page.waitForTimeout(250); W[w + k] = await page.evaluate(() => { $$('#sheetBody details').forEach(d => d.open = true); const b = $('#sheetBody'), v = innerWidth; return [document.documentElement.scrollWidth <= v, [...b.querySelectorAll('*')].filter(x => x.getBoundingClientRect().right > v + 1).length, [...b.querySelectorAll('a, button, summary')].filter(x => x.getBoundingClientRect().height < 40 && !x.matches('.x')).length] }) } }
+    await page.setViewportSize({ width: 390, height: 844 });
+    const e1 = await newPage({ members: [MB('z', '沒保單', '1990-01-01', 'f')], active: 'z' }, { url: base }); await e1.route('**/ins/terms.js*', r => r.abort()); await e1.evaluate(() => { go('ins', 'pol') }); await e1.click('#polBody [data-tf=""]'); await e1.waitForTimeout(200); const er = await e1.evaluate(() => $('#toast')?.textContent || ''); await e1.unroute('**/ins/terms.js*');
+    await e1.reload(); await e1.waitForTimeout(400); await e1.evaluate(() => go('ins', 'pol')); await e1.click('#polBody [data-tf=""]'); await e1.waitForFunction(() => /全家條款進度/.test($('#sheetBody').textContent)); const em = await e1.evaluate(() => ({ t: $('#sheetBody .empty')?.textContent || '', imp: !!$('#sheetBody [data-poladd]') })); await e1.click('#sheetBody [data-poladd]'); const imp = await e1.evaluate(() => !!$('#pi-in')); await e1.close();
+    check('惡意的公司、商品名稱只當文字；保單不見了、沒有網路或載入失敗都說怎麼辦；全家都沒有保單時教你用保險存摺加進來（按鈕打開匯入）；手機 320／375 寬沒有超出畫面、按鈕都按得到（≥40 px）',
+      !X.img && !X.run && /000-產壽險全部/.test(X.co) && /找不到這張保單/.test(gone) && Object.values(W).every(x => x[0] && !x[1] && !x[2]) && /找條款功能載入失敗：請再試一次/.test(er) && /還沒有保單/.test(em.t) && em.imp && imp, JSON.stringify({ X, gone, W, er, em, imp }));
+    await page.close(); await ctx.unroute('https://insprod.tii.org.tw/**'); srvT.closeAllConnections?.(); srvT.close();
+  }
+
   // =============== 7. 版本自動更新（本機 http 伺服器模擬 GitHub Pages） ===============
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   check("index.html 恰好有一個 const APP_VER='dev'（部署時換成 commit 編號）", html.split("const APP_VER='dev'").length === 2);

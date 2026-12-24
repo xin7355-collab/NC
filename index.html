@@ -1428,8 +1428,8 @@ var H3D={v:null,sex:'',busy:0};
 // 人物（亞洲臉孔，3d/manifest.js）與風格（3d/viewer.js 的 STYLES）：選了記在這支手機
 const H3M=[['male','男・短髮'],['male2','男・中長髮'],['female','女・馬尾'],['female2','女・短髮']],H3S=[['real','寫實'],['anime','動漫'],['line','線稿'],['clay','黏土']];
 // 示範影片（video/videos.js 按了才載入；只存 11 碼影片代碼）；舊版動畫預設隱藏，設定 → 運動示範可以加回來
-const oldDemo=()=>!!S.get('oldDemo',false),vidL=()=>{const v=obj(S.get('vid',null)).videos;return Array.isArray(v)?v.filter(x=>x&&typeof x==='object'):[]},vidGo=(f,...a)=>import('./video/videos.js?v='+encodeURIComponent(APP_VER)).then(V=>V[f](...a),()=>toast(navigator.onLine?'影片功能載入失敗：請再試一次':'目前沒有網路：影片功能要連網載入一次，之後沒網路也能打開清單'));
-document.addEventListener('click',e=>{const t=e.target.closest('[data-vid],[data-olddemo]');if(!t)return;if(t.dataset.vid)return vidGo(t.dataset.vid==='set'?'manage':'list',me());const on=!oldDemo();S.set('oldDemo',on);t.classList.toggle('on',on);t.setAttribute('aria-pressed',on);if(!on)h3dDispose();renderFit()});
+const oldDemo=()=>!!S.get('oldDemo',false),vidL=()=>{const v=obj(S.get('vid',null)).videos;return Array.isArray(v)?v.filter(x=>x&&typeof x==='object'):[]},modGo=(u,w)=>(f,...a)=>import(u+'?v='+encodeURIComponent(APP_VER)).then(V=>V[f](...a),()=>toast(navigator.onLine?w+'載入失敗：請再試一次':`目前沒有網路：${w}要連網載入一次，之後沒網路也能打開`)),vidGo=modGo('./video/videos.js','影片功能'),tfGo=modGo('./ins/terms.js','找條款功能');
+document.addEventListener('click',e=>{const t=e.target.closest('[data-vid],[data-olddemo],[data-tf]');if(!t)return;const d=t.dataset;if(d.tf!=null)return tfGo('open',d.tf,d.tfm);if(d.vid)return vidGo(d.vid==='set'?'manage':'list',me());const on=!oldDemo();S.set('oldDemo',on);t.classList.toggle('on',on);t.setAttribute('aria-pressed',on);if(!on)h3dDispose();renderFit()});
 const h3dLow=()=>!!S.get('low3d',false),h3dSty=()=>S.get('h3dStyle','real'),h3dWho=m=>{const k=H3D.sex||S.get('h3dModel','');return H3M.some(x=>x[0]===k)?k:m.sex==='f'?'female':'male'},h3dName=k=>(H3M.find(x=>x[0]===k)||H3M[0])[1];
 function h3dCard(m){const sx=h3dWho(m),on=!!H3D.v,low=h3dLow(),st=h3dSty(),seg=(L,a,c,lb,v)=>`<div class="seg${c}" role="group" aria-label="${lb}">${L.map(([k,t])=>`<button type="button" data-${a}="${k}" class="${v===k?'on':''}" aria-pressed="${v===k}">${t}</button>`).join('')}</div>`;
 return `<div class="card" id="h3dCard"><h2>🧍 3D 真人示範 <span class="tg">測試中</span></h2>
@@ -4909,7 +4909,7 @@ renderIns();renderTodo();closeSheet();toast(`已移到 ${z.name}：右上角切�
 function flagsHTML(F,pid){if(!F.length)return'';const o={err:0,chk:1,info:2},n=l=>F.filter(f=>f.lv===l).length;
 return `<div class="h4">逐項檢查：${[n('err')&&`🔴 錯誤 ${n('err')}`,n('chk')&&`🟠 待核對 ${n('chk')}`,n('info')&&`⚪ 參考 ${n('info')}`].filter(Boolean).join('・')}</div>`+
 [...F].sort((a,b)=>o[a.lv]-o[b.lv]).map(f=>{const fx=pid?PFIX.filter(x=>!!x[3]===(f.ci!=null)&&x[0].test(f.t)):[];return `<div class="flag f-${f.lv}"><b>${PLV[f.lv][0]} ${esc(f.t)}</b>${fx.map(x=>`<button class="btn ghost sm" data-pfix="${x[1]}" data-ppol="${esc(pid)}"${f.ci!=null?` data-pci="${f.ci}"`:''} style="width:auto;margin:8px 8px 0 0">${x[2]}</button>`).join('')}${f.fix?`<details class="fxd"><summary>${f.lv==='info'?'說明':'怎麼做'}</summary><div class="fix">${f.lv==='info'?'說明':'怎麼修正'}：${esc(f.fix)}</div>${f.lv!=='info'?`<div class="fix">📍 去哪裡找：${esc(whereOf(f.t))}</div>`:''}</details>`:''}</div>`}).join('')}
-/* 保障缺口（App 粗算、參考用）：預設用常見的「雙十原則」（壽險、意外約年收入 10 倍，保費不超過年收入 10%）與醫療險常見建議；目標可以自己改（m.covT，萬元；日額是元）。
+/* 保障缺口（App 粗算、參考用）：預設目標（雙十原則等）見 PLAN.md；可以自己改（m.covT，萬元；日額是元）。
 core＝基本保障（壽險、意外、實支實付）：沒有或不足才上總覽待辦 */
 const GAPK=[{k:'life',t:'壽險（身故）',u:'萬',cats:['life'],pers:[''],s:'壽險',core:1},{k:'accident',t:'意外身故／失能',u:'萬',cats:['accident'],pers:[''],s:'意外險',core:1},
 {k:'hosp_real',t:'實支實付醫療（每次限額）',u:'萬',cats:['hosp_real'],pers:['','time'],s:'實支實付',core:1},{k:'hosp_day',t:'住院日額（每日）',u:'元',cats:['hosp_day'],pers:['day'],s:'住院日額'},
@@ -5184,7 +5184,7 @@ const Q=L.filter(p=>p.status==='quote'),B=L.filter(p=>p.status!=='quote'),lv=new
 const row=p=>{const l=lv.get(p),F=polFlags(p,m),e=F.filter(f=>f.lv==='err').length,c=F.filter(f=>f.lv==='chk').length;
 const ri=(p.items||[]).find(isReal),rd=ri?realDoc(p,ri):null;
 return `<button class="rec plv-${l}" data-pol="${esc(p.id)}"><div class="m"><b>${esc(p.insurer)}・${esc(p.product)}</b><small>${esc(polLine(p))}${rd?`・🧾 實支實付${REALT[rd.v]}`:''}</small>${e||c?`<small class="fsum">${e?`<i class="c-err">${e} 個錯誤</i>`:''}${c?`<i class="c-chk">${c} 個要核對</i>`:''}</small>`:''}</div><span class="tg ${PLV[l][2]}">${PLV[l][0]} ${PLV[l][1]}</span><span class="chev">›</span></button>`};
-el.innerHTML=`<div class="qa" style="margin:0 0 10px"><button class="btn" data-poladd>📷 用 AI 匯入保單</button><button class="btn ghost" data-poledit>＋ 手動新增</button></div>`+
+el.innerHTML=`<div class="qa" style="margin:0 0 10px"><button class="btn" data-poladd>📷 用 AI 匯入保單</button><button class="btn ghost" data-poledit>＋ 手動新增</button><button class="btn ghost" data-tf="">📜 條款進度</button></div>`+
 (POLTRASH&&POLTRASH.mid===m.id?`<button class="btn ghost" data-polundo style="margin:0 0 10px">↩︎ 復原剛刪除的 ${POLTRASH.list.length} 張保單</button>`:'')+
 (L.length>1?`<button class="btn ghost sm" data-poldel style="width:auto;margin:0 0 10px">🗑 批次刪除</button>`:'')+
 (L.length?'<div class="plegend"><span><i class="dot d-err"></i>錯誤：資料矛盾，要修正</span><span><i class="dot d-chk"></i>待核對：對照保單確認</span><span><i class="dot d-ok"></i>已核對</span><span><i class="dot d-off"></i>不計入</span></div>':'')+
@@ -5540,8 +5540,7 @@ const INS_RULE='【共同規則】①只根據我提供的資料與可查證的�
 const memTag=(z,i)=>{const rl=(ROLES.find(r=>r[0]&&r[0]===z.role)||[])[1],jb=(JOBS.find(j=>j[0]&&j[0]===z.job)||[])[1];return `成員${i+1}（${[rl,sexT(z.sex),Math.floor(ageOf(z))+' 歲',jb,z.earner&&'家庭主要收入者',num(z.inc)&&`年收入約 ${num(z.inc)} 萬`,num(z.debt)&&`負債約 ${num(z.debt)} 萬`].filter(Boolean).join('、')}）`};
 const polPack=p=>({insurer:p.insurer,product:p.product,type:p.type?(POL_TYPE.find(x=>x[0]===p.type)||[0,null])[1]:null,start:p.start||null,payFreq:p.payFreq||null,premium:polPrem(p)??null,currency:p.cur||'TWD',payYears:p.payYears??null,payToAge:p.payAge??null,status:(POL_ST.find(x=>x[0]===p.status)||POL_ST[0])[1],holder:relOf(p,p.holder),beneficiary:relOf(p,p.bene),checked:!!p.chk,
 coverages:(p.items||[]).map(c=>({name:c.name,code:c.code||null,status:c.st?stS(c.st):null,counted:!itemOff(p,c),cat:INSCATK[c.cat]||c.cat,amount:c.amt,unit:c.unit||null,waitingDays:c.wait??null,renewable:(RENEW.find(x=>x[0]===c.renew)||[])[1]||null,maxAge:c.maxAge??null,quote:c.quote||null,page:c.page??null}))});
-/* 條款規則（p.terms）：使用者下載保單條款，交給自己的 AI 依 TERMS_HEAD 抄成規則 JSON，貼回來存在保單上（不進變更紀錄）。
-每條規則對應一個保障項目（用名稱對），理賠試算優先用條款：每日、依收據、分項限額、每次最多天數、加護病房倍數、門診手術比例、原位癌比例、等待期、只賠意外、門診也賠 */
+/* 條款規則（p.terms）：自己的 AI 依 TERMS_HEAD 抄成 JSON 貼回來；用名稱對到保障項目，理賠試算優先用。見 PLAN.md「條款規則」 */
 const tnorm=v=>String(v||'').replace(/[\s（）()【】「」『』、,，.。:：·・\-—_／/]/g,'').toLowerCase();
 const tmatch=(r,c)=>{const a=tnorm(r.name),b=tnorm(c.name);return!!a&&!!b&&(a===b||(a.length>=2&&b.length>=2&&(a.includes(b)||b.includes(a))))};
 const termsRule=(p,c)=>{const R=p.terms?.rules||[];if(!R.length)return null;const b=tnorm(c.name);return R.find(r=>tnorm(r.name)===b)||R.find(r=>tmatch(r,c))||null};
@@ -5556,13 +5555,14 @@ function termsCheck(d,p){const W=new Set(),E=[],o=obj(d);if(!Array.isArray(o.rul
 const rules=(Array.isArray(o.rules)?o.rules:[]).slice(0,60).map(r=>termRule(r,W)).filter(Boolean);if(Array.isArray(o.rules)&&!rules.length)E.push('沒有讀到任何規則');
 const ver=typeof o.ver==='string'?insScrub(o.ver.trim(),W).slice(0,80):'',prod=typeof o.product==='string'?insScrub(o.product.trim(),W).slice(0,60):'';
 if(!ver)W.add('沒寫條款版本（備查日期或文號）：確認下載的是保單生效時的版本');
-if(prod&&p.product&&!tnorm(prod).includes(tnorm(p.product).slice(0,4))&&!tnorm(p.product).includes(tnorm(prod).slice(0,4)))W.add(`條款的商品名稱「${prod}」和保單「${p.product}」不一樣：確認是不是這張保單的條款`);
+const pn=tnorm(prod),same=n=>{n=tnorm(n);return pn.includes(n.slice(0,4))||n.includes(pn.slice(0,4))};
+if(prod&&p.product&&!same(p.product)&&!(p.items||[]).some(c=>c.kind==='rider'&&same(c.name)))W.add(`條款的商品名稱「${prod}」和保單「${p.product}」不一樣：確認是不是這張保單的條款`);
 for(const r of rules)if(!r.quote&&!r.extra)W.add(`「${r.name}」沒有附原文：請對照條款`);
 const un=(p.items||[]).filter(c=>!rules.some(r=>tmatch(r,c))).map(c=>c.name);if(un.length)W.add(`保單上這些保障沒有對應的條款規則：${un.slice(0,5).join('、')}${un.length>5?' 等':''}`);
 for(const u of Array.isArray(o.unreadable)?o.unreadable.slice(0,5):[])if(typeof u==='string'&&u.trim())W.add('AI 說看不清楚：'+insScrub(u.trim(),W).slice(0,60));
 return{t:{ver,product:prod,t:todayS(),rules,warn:[...W].slice(0,30)},err:E}}
 function cleanTerms(x){if(!x||typeof x!=='object')return null;const W=new Set(),rules=(Array.isArray(x.rules)?x.rules:[]).slice(0,60).map(r=>termRule(r,W)).filter(Boolean);if(!rules.length)return null;
-return{ver:typeof x.ver==='string'?x.ver.slice(0,80):'',product:typeof x.product==='string'?x.product.slice(0,60):'',t:/^\d{4}-\d{2}-\d{2}$/.test(String(x.t))?x.t:todayS(),rules,warn:(Array.isArray(x.warn)?x.warn:[]).filter(w=>typeof w==='string').slice(0,30).map(w=>w.slice(0,160))}}
+return{ver:typeof x.ver==='string'?x.ver.slice(0,200):'',product:typeof x.product==='string'?x.product.slice(0,60):'',t:/^\d{4}-\d{2}-\d{2}$/.test(String(x.t))?x.t:todayS(),rules,warn:(Array.isArray(x.warn)?x.warn:[]).filter(w=>typeof w==='string').slice(0,30).map(w=>w.slice(0,160))}}
 const termSum=r=>[r.pay&&({daily:'每日給付',expense:'依收據實支',lump:'一次給付',table:'依手術表或倍數表',ratio:'依失能等級比例',waiver:'豁免保費'})[r.pay],r.perUnit&&`每單位 ${r.perUnit.amt.toLocaleString()} ${r.perUnit.unit}`,r.sub?.length&&r.sub.map(x=>`${x.name} ${x.amt.toLocaleString()} ${x.unit}`).join('、'),
 r.limit!=null&&`上限 ${ntd(r.limit)}`,r.maxDays&&`每次最多 ${r.maxDays} 天`,r.icuX>1&&`加護病房 ${r.icuX} 倍`,r.outSx!=null&&`門診手術 ${Math.round(r.outSx*100)}%`,r.inSitu!=null&&`原位癌 ${Math.round(r.inSitu*100)}%`,r.waitIll!=null&&`疾病等待期 ${r.waitIll} 天`,
 r.stepDay&&r.stepX>1&&`第 ${r.stepDay} 天起 × ${r.stepX}`,r.sameStay&&`出院 ${r.sameStay} 天內同病再住院算同一次`,r.yearMax&&`每保單年度最多 ${r.yearMax} 次`,r.sxHighest&&'同次同部位只賠最高一項',r.sxDef==='227'&&'手術依健保 2-2-7',r.accOnly&&'只賠意外',r.outpatient&&'門診也賠',r.copyClaim&&'可以用收據副本',r.clause].filter(Boolean).join('・')||'（條款沒寫給付細節）';
@@ -5573,7 +5573,7 @@ const TERMS_HEAD=`你是「保單條款規則擷取器」。我會附上下面�
 2. 條款上找不到的欄位一律填 null，禁止推算或猜測。
 3. 每一條規則都附 quote（逐字抄下條款原文，一定要含數字或關鍵字）與 clause（條號，例如「第十二條」）。
 4. 先確認條款版本：ver 填條款名稱與備查文號或日期；和下面的商品名稱不一致，寫進 unreadable。
-5. 下面「保障項目」的每一項各輸出一筆 rules（name 照抄保障名稱）；條款有、但保單沒列的給付也可以列，extra 填 true。
+5. 下面「保障項目」的每一項各輸出一筆 rules（name 照抄保障名稱），附上的條款沒寫到的不要列；條款有、但保單沒列的給付也可以列，extra 填 true。
 6. pay 給付方式：daily＝每日 × 天數、expense＝依收據實支實付、lump＝一次給付、table＝依手術表或倍數表、ratio＝依失能等級比例、waiver＝豁免保費。
 7. perUnit：以「單位」「計畫」計時，每單位或這個計畫的金額與單位，例如 {"amt":1000,"unit":"元/日"}；limit：每次（每次住院）最高給付金額（元）；sub：實支實付的分項限額，例如 [{"name":"病房費","amt":2000,"unit":"元/日"},{"name":"雜費","amt":100000,"unit":"元/次"},{"name":"手術費","amt":50000,"unit":"元/次"}]；maxDays：每次住院最多給付幾天。
 8. icuX：住加護病房或燒燙傷病房時，日額是平常的幾倍（例如 2）；outSx：門診手術的給付比例（例如 0.5，不賠填 0）；inSitu：原位癌（零期）的給付比例（例如 0.1）。
@@ -5588,8 +5588,8 @@ function promptTerms(p){return `${TERMS_HEAD}
 
 【保單】（App 整理；請在條款裡找每個保障項目對應的條文）
 ${JSON.stringify({insurer:p.insurer,product:p.product,start:p.start||null,coverages:(p.items||[]).map(c=>({name:c.name,code:c.code||null,kind:c.kind,cat:INSCATK[c.cat]||c.cat,amount:c.amt??null,unit:c.unit||null}))})}`}
-function termsHTML(p){const T=p.terms,bt=`<div class="row2" style="margin-top:8px"><button class="btn ghost" data-termscopy="${esc(p.id)}">📋 複製擷取提示詞</button><button class="btn ghost" data-termsimp="${esc(p.id)}">貼上 AI 的結果</button></div>`;
-if(!T)return `<div class="sub" style="line-height:1.7">還沒匯入條款：理賠試算只能用保單上的金額粗估。下載這張保單的條款（保險公司官網的商品條款查詢、保戶專區或 App；舊保單找「停售商品」，選保單生效時的版本），連同提示詞交給 AI，再把結果貼回來。</div>${bt}`;
+function termsHTML(p){const T=p.terms,bt=`<button class="btn ghost" data-tf="${esc(p.id)}">🏛 找官方條款（停售的也有）</button><div class="row2" style="margin-top:8px"><button class="btn ghost" data-termscopy="${esc(p.id)}">📋 複製擷取提示詞</button><button class="btn ghost" data-termsimp="${esc(p.id)}">貼上 AI 的結果</button></div>`;
+if(!T)return `<div class="sub" style="line-height:1.7">還沒匯入條款：理賠試算只能用保單上的金額粗估。下載這張保單的條款 PDF，連同提示詞交給 AI，再把結果貼回來。</div>${bt}`;
 const L=(p.items||[]).map(c=>({c,r:termsRule(p,c)}));
 return `<div class="sub">${esc(T.ver||'沒寫版本')}・${esc(T.t)} 匯入・對到 ${L.filter(x=>x.r).length}／${L.length} 項保障</div>${L.filter(x=>x.r).map(({c,r})=>`<div class="bl">${esc(c.name)}：${esc(termSum(r))}</div>`).join('')}
 ${T.warn?.length?`<details class="box"><summary>條款匯入紀錄（${T.warn.length}）</summary><div class="sub" style="line-height:1.7;padding-bottom:12px">${T.warn.map(esc).join('<br>')}</div></details>`:''}${bt}<button class="btn ghost sm" data-termsdel="${esc(p.id)}" style="width:auto;margin-top:8px">移除條款規則</button>`}
@@ -5601,7 +5601,7 @@ openSheet(sheetHead(rv?'📥 貼回 AI 的審查結果':'📜 匯入條款規則
 <div class="bl">③ 審查文字存在這張保單（打開保單就看得到）；回覆最後的條款規則 JSON 存進「📜 條款規則」，理賠試算會用</div>
 <button class="btn ghost" data-polai="${esc(p.id)}" style="margin-top:8px">📋 複製「保單條款審查」提示詞</button>
 <label>貼上 AI 的回覆</label><textarea id="tm-in" placeholder="把 AI 的整段回覆貼在這裡"></textarea>`:`
-<div class="bl">① 下載這張保單的條款 PDF：保險公司官網「商品資訊／條款查詢」用商品名稱找（舊保單找「停售商品」），或保戶專區、保險公司 App；選保單生效時的版本</div>
+<div class="bl">① 下載這張保單的條款 PDF：保單明細「🏛 找官方條款」、保戶專區或保險公司 App；選保單生效時的版本</div>
 <div class="bl">② 按「複製擷取提示詞」，連同條款 PDF 一起交給 AI（Claude、ChatGPT、Gemini 都可以）</div>
 <div class="bl">③ 把 AI 回的 JSON 整段貼到下面，按「解析並核對」</div>
 <button class="btn ghost" data-termscopy="${esc(p.id)}" style="margin-top:8px">📋 複製擷取提示詞</button>
@@ -5613,15 +5613,17 @@ let t=null,er='';if(!sp)er='找不到 JSON：請把 AI 回覆的整段大括號 
 if(d&&/policy|scale|lab|watch/i.test(String(d.type||''))&&!/terms/i.test(String(d.type||'')))er='這不是條款規則的 JSON（要 kinwell.terms）：保單資料請到「用 AI 匯入保單」';
 else if(d){const c=termsCheck(d,p);if(c.err.length)er='❌ '+c.err.join('；');else t=c.t}}
 if(!t&&!(rv&&txt.length>=10))return bad(er||'沒有讀到內容：請把 AI 的整段回覆貼上');
-const L=t?(p.items||[]).map(c=>({c,r:t.rules.find(r=>tnorm(r.name)===tnorm(c.name))||t.rules.find(r=>tmatch(r,c))})):[];
+const mg=t&&p.terms,tw=t?t.warn.filter(w=>!mg||!/^保單上這些/.test(w)):[];
+const L=t?(p.items||[]).map(c=>{const r=termsRule({terms:t},c),o=mg&&termsRule(p,c)?.quote;return{c,o,r:o&&!r?.quote?null:r}}):[];
 $('#tm-out').innerHTML=`<div class="h4">核對結果</div>${rv?`<div class="sub">審查文字 ${txt.length.toLocaleString()} 字${txt?'：'+esc(txt.slice(0,80))+(txt.length>80?'…':''):''}</div>`:''}
-${t?`<div class="sub">${esc(t.ver||'沒寫版本')}・${t.rules.length} 條規則・對到 ${L.filter(x=>x.r).length}／${L.length} 項保障</div>${L.map(({c,r})=>`<div class="bl">${r?'✅':'⚪'} ${esc(c.name)}：${r?esc(termSum(r)):'沒有對應的規則'}</div>`).join('')}
-${t.warn.length?`<div class="hl warn" style="margin-top:8px"><b>🛡 要核對：${t.warn.length} 項</b><br>${t.warn.map(esc).join('<br>')}</div>`:''}`
+${t?`<div class="sub">${esc(t.ver||'沒寫版本')}・${t.rules.length} 條規則・對到 ${L.filter(x=>x.r).length}／${L.length} 項保障</div>${L.map(({c,r,o})=>`<div class="bl">${r?'✅':'⚪'} ${esc(c.name)}：${r?esc(termSum(r)):o?'這次沒有，現有的規則有':'沒有對應的規則'}</div>`).join('')}
+${tw.length?`<div class="hl warn" style="margin-top:8px"><b>🛡 要核對：${tw.length} 項</b><br>${tw.map(esc).join('<br>')}</div>`:''}`
 :`<div class="hl warn" style="margin-top:8px">沒有找到條款規則 JSON${sp&&er?'（'+esc(er)+'）':''}：只存審查文字，理賠試算不會用到。要讓理賠試算用條款，請 AI 補上最後的 JSON 再貼一次。</div>`}
-<button class="btn" id="tm-save" style="margin-top:12px">${rv?'存起來':p.terms?'用新的取代':'存入這張保單'}</button>`;
-$('#tm-save').onclick=()=>{const ot=p.terms,orv=p.review;if(t)p.terms=t;if(rv&&txt)p.review={t:todayS(),text:txt};
+${mg?`<button class="btn" id="tm-mg" style="margin-top:12px">${rv?'存起來，規則':'＋ '}加到現有規則（附約分開貼時用）</button>`:''}<button class="btn${mg?' ghost':''}" id="tm-save" style="margin-top:12px">${mg?(rv?'存起來，規則':'')+'用新的整份取代':rv?'存起來':'存入這張保單'}</button>`;
+const save=()=>{const ot=p.terms,orv=p.review;if(t)p.terms=t;if(rv&&txt)p.review={t:todayS(),text:txt};
 if(!S.set('ins',INS)){if(ot)p.terms=ot;else delete p.terms;if(orv)p.review=orv;else delete p.review;return}renderIns();openPol(p.id);
-toast(rv?(t?'已存：審查文字和條款規則（理賠試算會用）':'已存審查文字'):'已存入條款規則：理賠試算會用這些規則')}}}
+toast(rv?(t?'已存：審查文字和條款規則（理賠試算會用）':'已存審查文字'):'已存入條款規則：理賠試算會用這些規則')};
+$('#tm-save').onclick=save;if(mg)$('#tm-mg').onclick=()=>tfGo('merge',p,t,x=>{t=x;save()})}}
 // 匯出成「保單匯入」的格式（AI 改完可貼回更新，appId 認出是哪張）；不附備註、告知事項，受益人只附關係
 const polExport=p=>({appId:p.id,insurer:p.insurer,product:p.product,policyType:p.type?(POL_TYPE.find(x=>x[0]===p.type)||[0,null])[1]:null,policyNoLast4:p.no4||null,insuredHint:p.hint||null,holderHint:relOf(p,p.holder),beneficiary:relOf(p,p.bene),start:p.start||null,payYears:p.payYears??null,payToAge:p.payAge??null,payFreq:p.payFreq||null,payMethod:p.payBy||null,premium:p.prem??null,currency:p.cur||'TWD',
 status:stS(p.status)||null,endDate:p.endDate||null,endAge:p.endAge??null,uwResult:p.uw?.res||null,uwExclusion:p.uw?.excl||null,accountValue:p.av??null,accountValueDate:p.avDate||null,groupPaidBy:p.grpPay||null,
